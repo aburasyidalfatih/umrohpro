@@ -1,0 +1,54 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Contact {
+  id          Int      @id @default(autoincrement())
+  name        String   @db.VarChar(255)
+  email       String   @db.VarChar(255)
+  phone       String   @db.VarChar(50)
+  company     String?  @db.VarChar(255)
+  message     String   @db.Text
+  status      String   @default("new") @db.VarChar(20)
+  notes       String?  @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("contacts")
+}
+
+model Admin {
+  id                    Int      @id @default(autoincrement())
+  username              String   @unique @db.VarChar(100)
+  password              String   @db.VarChar(255)
+  name                  String   @db.VarChar(255)
+  email                 String   @unique @db.VarChar(255)
+  isActive              Boolean  @default(true)
+  googleAccessToken     String?  @db.Text
+  googleRefreshToken    String?  @db.Text
+  googleTokenExpiry     DateTime?
+  lastGoogleSync        DateTime?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@map("admins")
+}
+
+model GoogleSettings {
+  id           Int      @id @default(autoincrement())
+  clientId     String?  @db.Text
+  clientSecret String?  @db.Text
+  redirectUri  String?  @db.VarChar(500)
+  isConfigured Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("google_settings")
+}

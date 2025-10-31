@@ -1,0 +1,603 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { requireAuth } from '@/lib/auth';
+import { prisma } from '@/lib/db';
+
+try {
+  requireAuth(Astro.cookies);
+} catch (error) {
+  return Astro.redirect('/admin/login');
+}
+
+const adminId = requireAuth(Astro.cookies).adminId;
+const admin = await prisma.admin.findFirst({
+  where: { id: adminId },
+  select: {
+    id: true,
+    name: true,
+    googleAccessToken: true,
+    lastGoogleSync: true
+  }
+});
+
+const isGoogleConnected = !!admin?.googleAccessToken;
+---
+
+<AdminLayout title="Contacts Management">
+  <div class="min-h-screen bg-gray-100">
+    <!-- Header -->
+    <nav class="bg-white shadow-sm">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between items-center h-16">
+          <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-lg flex items-center justify-center">
+              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+              </svg>
+            </div>
+            <span class="text-xl font-bold text-gray-900">UmrohPro Admin</span>
+          </div>
+          
+          <div class="flex items-center space-x-4">
+            <a href="/admin/dashboard" class="text-gray-600 hover:text-emerald-600 font-medium transition">Dashboard</a>
+            <a href="/admin/google-settings" class="text-gray-600 hover:text-emerald-600 font-medium transition">Google Settings</a>
+            <a href="/admin/profile" class="text-gray-600 hover:text-emerald-600 font-medium transition">Profile</a>
+            <span class="text-gray-700">Hello, <strong>{admin?.name}</strong></span>
+            <button id="logoutBtn" class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition">
+              Logout
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div class="flex justify-between items-center mb-8">
+        <div>
+          <h1 class="text-3xl font-bold text-gray-900">Contacts Management</h1>
+          <p class="text-gray-600 mt-1">Kelola semua contact yang masuk dari landing page</p>
+        </div>
+        <div class="flex space-x-3">
+          {isGoogleConnected ? (
+            <>
+              <button id="syncGoogleBtn" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition inline-flex items-center">
+                <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"></path>
+                </svg>
+                Sync to Google
+              </button>
+              <button id="disconnectGoogleBtn" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition text-sm">
+                Disconnect
+              </button>
+            </>
+          ) : (
+            <button id="connectGoogleBtn" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition inline-flex items-center">
+              <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"></path>
+              </svg>
+              Connect Google
+            </button>
+          )}
+          <button id="exportBtn" class="px-6 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition inline-flex items-center">
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+            </svg>
+            Export CSV
+          </button>
+          <a href="/admin/dashboard" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
+            ← Back to Dashboard
+          </a>
+        </div>
+      </div>
+      
+      <!-- Filters -->
+      <div class="bg-white rounded-xl shadow p-6 mb-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label for="searchInput" class="block text-sm font-medium text-gray-700 mb-2">Search</label>
+            <input 
+              type="text" 
+              id="searchInput" 
+              placeholder="Cari nama, email, phone..." 
+              class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-emerald-500"
+            >
+          </div>
+          
+          <div>
+            <label for="statusFilter" class="block text-sm font-medium text-gray-700 mb-2">Filter by Status</label>
+            <select 
+              id="statusFilter" 
+              class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-emerald-500"
+            >
+              <option value="all">All Status</option>
+              <option value="new">New</option>
+              <option value="contacted">Contacted</option>
+              <option value="follow-up">Follow Up</option>
+              <option value="converted">Converted</option>
+              <option value="closed">Closed</option>
+            </select>
+          </div>
+          
+          <div class="flex items-end">
+            <button 
+              id="applyFilters" 
+              class="w-full px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition"
+            >
+              Apply Filters
+            </button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Contacts Table -->
+      <div class="bg-white rounded-xl shadow">
+        <div class="px-6 py-4 border-b border-gray-200">
+          <h2 class="text-xl font-bold text-gray-900">All Contacts</h2>
+        </div>
+        
+        <div id="loadingState" class="px-6 py-12 text-center text-gray-500">
+          Loading contacts...
+        </div>
+        
+        <div id="contactsContainer" class="hidden">
+          <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contact</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Company</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Message</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="contactsTableBody" class="bg-white divide-y divide-gray-200">
+              </tbody>
+            </table>
+          </div>
+          
+          <div class="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+            <div id="paginationInfo" class="text-sm text-gray-700"></div>
+            <div id="paginationControls" class="flex space-x-2"></div>
+          </div>
+        </div>
+        
+        <div id="emptyState" class="hidden px-6 py-12 text-center text-gray-500">
+          Tidak ada contact yang ditemukan
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Edit Modal -->
+  <div id="editModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-8">
+      <div class="flex justify-between items-center mb-6">
+        <h3 class="text-2xl font-bold text-gray-900">Edit Contact</h3>
+        <button id="closeModal" class="text-gray-400 hover:text-gray-600">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      
+      <form id="editForm" class="space-y-6">
+        <input type="hidden" id="editContactId">
+        
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Name</label>
+          <input type="text" id="editName" disabled class="w-full px-4 py-2 rounded-lg border border-gray-300 bg-gray-50">
+        </div>
+        
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+            <input type="text" id="editEmail" disabled class="w-full px-4 py-2 rounded-lg border border-gray-300 bg-gray-50">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Phone</label>
+            <input type="text" id="editPhone" disabled class="w-full px-4 py-2 rounded-lg border border-gray-300 bg-gray-50">
+          </div>
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Company</label>
+          <input type="text" id="editCompany" disabled class="w-full px-4 py-2 rounded-lg border border-gray-300 bg-gray-50">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Message</label>
+          <textarea id="editMessage" disabled rows="3" class="w-full px-4 py-2 rounded-lg border border-gray-300 bg-gray-50 resize-none"></textarea>
+        </div>
+        
+        <div>
+          <label for="editStatus" class="block text-sm font-medium text-gray-700 mb-2">Status *</label>
+          <select id="editStatus" required class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-emerald-500">
+            <option value="new">New</option>
+            <option value="contacted">Contacted</option>
+            <option value="follow-up">Follow Up</option>
+            <option value="converted">Converted</option>
+            <option value="closed">Closed</option>
+          </select>
+        </div>
+        
+        <div>
+          <label for="editNotes" class="block text-sm font-medium text-gray-700 mb-2">Notes</label>
+          <textarea id="editNotes" rows="3" placeholder="Tambahkan catatan..." class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-emerald-500 resize-none"></textarea>
+        </div>
+        
+        <div class="flex space-x-4">
+          <button type="submit" class="flex-1 px-6 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition font-semibold">
+            Save Changes
+          </button>
+          <button type="button" id="cancelEdit" class="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition font-semibold">
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</AdminLayout>
+
+<script>
+  let currentPage = 1;
+  let currentStatus = 'all';
+  let currentSearch = '';
+  
+  async function loadContacts() {
+    const loadingState = document.getElementById('loadingState')!;
+    const contactsContainer = document.getElementById('contactsContainer')!;
+    const emptyState = document.getElementById('emptyState')!;
+    const tableBody = document.getElementById('contactsTableBody')!;
+    
+    loadingState.classList.remove('hidden');
+    contactsContainer.classList.add('hidden');
+    emptyState.classList.add('hidden');
+    
+    try {
+      const params = new URLSearchParams({
+        page: currentPage.toString(),
+        limit: '20',
+        status: currentStatus,
+        search: currentSearch
+      });
+      
+      const response = await fetch(`/api/contacts/list?${params}`);
+      const result = await response.json();
+      
+      if (!response.ok) {
+        if (response.status === 401) {
+          window.location.href = '/admin/login';
+          return;
+        }
+        throw new Error(result.error || 'Failed to load contacts');
+      }
+      
+      loadingState.classList.add('hidden');
+      
+      if (result.data.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      
+      contactsContainer.classList.remove('hidden');
+      
+      tableBody.innerHTML = result.data.map((contact: any) => `
+        <tr>
+          <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${contact.name}</td>
+          <td class="px-6 py-4 text-sm text-gray-500">
+            <div>${contact.email}</div>
+            <div class="text-xs">${contact.phone}</div>
+          </td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${contact.company || '-'}</td>
+          <td class="px-6 py-4 text-sm text-gray-500 max-w-xs truncate">${contact.message}</td>
+          <td class="px-6 py-4 whitespace-nowrap">
+            <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusColor(contact.status)}">
+              ${contact.status}
+            </span>
+          </td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+            ${new Date(contact.createdAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}
+          </td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm space-x-2">
+            <button onclick="editContact(${contact.id})" class="text-emerald-600 hover:text-emerald-800 font-medium">Edit</button>
+            <button onclick="deleteContact(${contact.id})" class="text-red-600 hover:text-red-800 font-medium">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+      
+      updatePagination(result.pagination);
+    } catch (error) {
+      console.error('Error loading contacts:', error);
+      loadingState.innerHTML = '<p class="text-red-600">Failed to load contacts. Please try again.</p>';
+    }
+  }
+  
+  function getStatusColor(status: string): string {
+    const colors: Record<string, string> = {
+      'new': 'bg-yellow-100 text-yellow-800',
+      'contacted': 'bg-blue-100 text-blue-800',
+      'follow-up': 'bg-purple-100 text-purple-800',
+      'converted': 'bg-green-100 text-green-800',
+      'closed': 'bg-gray-100 text-gray-800'
+    };
+    return colors[status] || 'bg-gray-100 text-gray-800';
+  }
+  
+  function updatePagination(pagination: any) {
+    const info = document.getElementById('paginationInfo')!;
+    const controls = document.getElementById('paginationControls')!;
+    
+    info.textContent = `Showing page ${pagination.page} of ${pagination.totalPages} (${pagination.total} total)`;
+    
+    controls.innerHTML = '';
+    
+    if (pagination.page > 1) {
+      const prevBtn = document.createElement('button');
+      prevBtn.textContent = 'Previous';
+      prevBtn.className = 'px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition';
+      prevBtn.onclick = () => {
+        currentPage--;
+        loadContacts();
+      };
+      controls.appendChild(prevBtn);
+    }
+    
+    if (pagination.page < pagination.totalPages) {
+      const nextBtn = document.createElement('button');
+      nextBtn.textContent = 'Next';
+      nextBtn.className = 'px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition';
+      nextBtn.onclick = () => {
+        currentPage++;
+        loadContacts();
+      };
+      controls.appendChild(nextBtn);
+    }
+  }
+  
+  (window as any).editContact = async function(id: number) {
+    try {
+      const response = await fetch(`/api/contacts/list?page=1&limit=999`);
+      const result = await response.json();
+      const contact = result.data.find((c: any) => c.id === id);
+      
+      if (!contact) return;
+      
+      (document.getElementById('editContactId') as HTMLInputElement).value = contact.id;
+      (document.getElementById('editName') as HTMLInputElement).value = contact.name;
+      (document.getElementById('editEmail') as HTMLInputElement).value = contact.email;
+      (document.getElementById('editPhone') as HTMLInputElement).value = contact.phone;
+      (document.getElementById('editCompany') as HTMLInputElement).value = contact.company || '';
+      (document.getElementById('editMessage') as HTMLTextAreaElement).value = contact.message;
+      (document.getElementById('editStatus') as HTMLSelectElement).value = contact.status;
+      (document.getElementById('editNotes') as HTMLTextAreaElement).value = contact.notes || '';
+      
+      document.getElementById('editModal')!.classList.remove('hidden');
+    } catch (error) {
+      console.error('Error loading contact:', error);
+      alert('Failed to load contact details');
+    }
+  };
+  
+  (window as any).deleteContact = async function(id: number) {
+    if (!confirm('Are you sure you want to delete this contact?')) return;
+    
+    try {
+      const response = await fetch(`/api/contacts/${id}/delete`, {
+        method: 'DELETE'
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to delete contact');
+      }
+      
+      alert('Contact deleted successfully');
+      loadContacts();
+    } catch (error) {
+      console.error('Error deleting contact:', error);
+      alert('Failed to delete contact');
+    }
+  };
+  
+  document.getElementById('editForm')!.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const id = (document.getElementById('editContactId') as HTMLInputElement).value;
+    const status = (document.getElementById('editStatus') as HTMLSelectElement).value;
+    const notes = (document.getElementById('editNotes') as HTMLTextAreaElement).value;
+    
+    try {
+      const response = await fetch(`/api/contacts/${id}/update`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status, notes })
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to update contact');
+      }
+      
+      document.getElementById('editModal')!.classList.add('hidden');
+      alert('Contact updated successfully');
+      loadContacts();
+    } catch (error) {
+      console.error('Error updating contact:', error);
+      alert('Failed to update contact');
+    }
+  });
+  
+  document.getElementById('closeModal')!.addEventListener('click', () => {
+    document.getElementById('editModal')!.classList.add('hidden');
+  });
+  
+  document.getElementById('cancelEdit')!.addEventListener('click', () => {
+    document.getElementById('editModal')!.classList.add('hidden');
+  });
+  
+  document.getElementById('applyFilters')!.addEventListener('click', () => {
+    currentPage = 1;
+    currentStatus = (document.getElementById('statusFilter') as HTMLSelectElement).value;
+    currentSearch = (document.getElementById('searchInput') as HTMLInputElement).value;
+    loadContacts();
+  });
+  
+  // Google Connect Handler
+  const connectBtn = document.getElementById('connectGoogleBtn');
+  connectBtn?.addEventListener('click', async () => {
+    try {
+      const response = await fetch('/api/google/auth');
+      const result = await response.json();
+      
+      if (response.ok && result.authUrl) {
+        window.location.href = result.authUrl;
+      } else {
+        alert('Failed to connect to Google. Please try again.');
+      }
+    } catch (error) {
+      console.error('Connect error:', error);
+      alert('Failed to connect to Google. Please try again.');
+    }
+  });
+  
+  // Google Sync Handler
+  const syncBtn = document.getElementById('syncGoogleBtn') as HTMLButtonElement | null;
+  syncBtn?.addEventListener('click', async () => {
+    if (!confirm('Sync all contacts to Google Contacts? This may take a few minutes.')) {
+      return;
+    }
+    
+    const originalText = syncBtn.innerHTML;
+    
+    try {
+      syncBtn.disabled = true;
+      syncBtn.innerHTML = `
+        <svg class="w-5 h-5 mr-2 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+        </svg>
+        Syncing...
+      `;
+      
+      const response = await fetch('/api/google/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      });
+      
+      const result = await response.json();
+      
+      if (response.ok) {
+        alert(`Success! Synced ${result.results.success} contacts to Google Contacts.\n\nTotal: ${result.results.total}\nSuccess: ${result.results.success}\nFailed: ${result.results.failed}`);
+        location.reload();
+      } else {
+        throw new Error(result.error || 'Failed to sync');
+      }
+    } catch (error) {
+      console.error('Sync error:', error);
+      alert(error instanceof Error ? error.message : 'Failed to sync contacts. Please try again.');
+    } finally {
+      syncBtn.disabled = false;
+      syncBtn.innerHTML = originalText;
+    }
+  });
+  
+  // Google Disconnect Handler
+  const disconnectBtn = document.getElementById('disconnectGoogleBtn');
+  disconnectBtn?.addEventListener('click', async () => {
+    if (!confirm('Disconnect your Google account? You will need to reconnect to sync contacts again.')) {
+      return;
+    }
+    
+    try {
+      const response = await fetch('/api/google/disconnect', {
+        method: 'POST'
+      });
+      
+      const result = await response.json();
+      
+      if (response.ok) {
+        alert('Google account disconnected successfully');
+        location.reload();
+      } else {
+        throw new Error(result.error || 'Failed to disconnect');
+      }
+    } catch (error) {
+      console.error('Disconnect error:', error);
+      alert('Failed to disconnect Google account. Please try again.');
+    }
+  });
+  
+  // Export CSV Handler
+  document.getElementById('exportBtn')!.addEventListener('click', async () => {
+    const btn = document.getElementById('exportBtn') as HTMLButtonElement;
+    const originalText = btn.innerHTML;
+    
+    try {
+      btn.disabled = true;
+      btn.innerHTML = `
+        <svg class="w-5 h-5 mr-2 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+        </svg>
+        Exporting...
+      `;
+      
+      // Build URL with current filters
+      const params = new URLSearchParams({
+        status: currentStatus,
+        search: currentSearch
+      });
+      
+      const response = await fetch(`/api/contacts/export?${params}`);
+      
+      if (!response.ok) {
+        throw new Error('Failed to export contacts');
+      }
+      
+      // Get the filename from Content-Disposition header
+      const contentDisposition = response.headers.get('Content-Disposition');
+      let filename = 'contacts-export.csv';
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename="(.+)"/);
+        if (filenameMatch) {
+          filename = filenameMatch[1];
+        }
+      }
+      
+      // Download the file
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      
+      // Show success message
+      alert('Contacts exported successfully!');
+    } catch (error) {
+      console.error('Export error:', error);
+      alert('Failed to export contacts. Please try again.');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = originalText;
+    }
+  });
+  
+  document.getElementById('logoutBtn')!.addEventListener('click', async () => {
+    try {
+      const response = await fetch('/api/auth/logout', { method: 'POST' });
+      if (response.ok) {
+        window.location.href = '/admin/login';
+      }
+    } catch (error) {
+      console.error('Logout error:', error);
+      alert('Failed to logout');
+    }
+  });
+  
+  loadContacts();
+</script>

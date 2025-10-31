@@ -1,0 +1,23 @@
+{
+  "name": "UmrohPro - Sistem Manajemen Travel Umroh",
+  "short_name": "UmrohPro",
+  "description": "Platform manajemen travel umroh all-in-one dengan sistem booking, komisi agen, reward otomatis",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#059669",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["business", "productivity"],
+  "lang": "id-ID",
+  "dir": "ltr",
+  "screenshots": []
+}
