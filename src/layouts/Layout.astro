@@ -165,14 +165,33 @@ const ogImageURL = new URL(ogImage, Astro.site || 'http://localhost:4321');
   <!-- Register Service Worker -->
   <script is:inline>
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js')
-          .then(registration => {
-            console.log('SW registered:', registration.scope);
-          })
-          .catch(error => {
-            console.log('SW registration failed:', error);
-          });
+      window.addEventListener('load', async () => {
+        // Force clear all caches and unregister old service workers
+        try {
+          const registrations = await navigator.serviceWorker.getRegistrations();
+          for(let registration of registrations) {
+            await registration.unregister();
+            console.log('Unregistered old SW:', registration.scope);
+          }
+          
+          // Clear all caches
+          if ('caches' in window) {
+            const cacheNames = await caches.keys();
+            await Promise.all(
+              cacheNames.map(cacheName => {
+                console.log('Deleting cache:', cacheName);
+                return caches.delete(cacheName);
+              })
+            );
+          }
+          
+          // Register new service worker after clearing
+          const registration = await navigator.serviceWorker.register('/sw.js?v=3.0');
+          console.log('SW registered:', registration.scope);
+          await registration.update();
+        } catch(error) {
+          console.log('SW operation failed:', error);
+        }
       });
     }
   </script>

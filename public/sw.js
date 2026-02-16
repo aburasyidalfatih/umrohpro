@@ -1,7 +1,8 @@
 // Service Worker for UmrohPro PWA
-const CACHE_NAME = 'umrohpro-v1';
-const STATIC_CACHE = 'umrohpro-static-v1';
-const DYNAMIC_CACHE = 'umrohpro-dynamic-v1';
+// Version 3.0 - Complete cache reset for CSS fix
+const CACHE_NAME = 'umrohpro-v3';
+const STATIC_CACHE = 'umrohpro-static-v3';
+const DYNAMIC_CACHE = 'umrohpro-dynamic-v3';
 
 // Assets to cache on install
 const STATIC_ASSETS = [
@@ -25,23 +26,25 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// Activate event - clean up old caches
+// Activate event - clean up ALL caches for complete reset
 self.addEventListener('activate', (event) => {
-  console.log('[SW] Activating Service Worker...');
+  console.log('[SW] Activating Service Worker v3...');
   
   event.waitUntil(
     caches.keys()
       .then(cacheNames => {
+        // Delete ALL old caches to force fresh start
         return Promise.all(
-          cacheNames
-            .filter(name => name !== STATIC_CACHE && name !== DYNAMIC_CACHE)
-            .map(name => {
-              console.log('[SW] Deleting old cache:', name);
-              return caches.delete(name);
-            })
+          cacheNames.map(name => {
+            console.log('[SW] Deleting cache:', name);
+            return caches.delete(name);
+          })
         );
       })
-      .then(() => self.clients.claim())
+      .then(() => {
+        console.log('[SW] All caches cleared, starting fresh');
+        return self.clients.claim();
+      })
   );
 });
 
@@ -57,6 +60,15 @@ self.addEventListener('fetch', (event) => {
 
   // Skip admin and API routes
   if (url.pathname.startsWith('/admin') || url.pathname.startsWith('/api')) {
+    return;
+  }
+
+  // Always fetch fresh for CSS and JS files
+  if (url.pathname.includes('.css') || url.pathname.includes('.js') || url.pathname.startsWith('/_astro/')) {
+    event.respondWith(
+      fetch(request)
+        .catch(() => new Response('Offline', { status: 503 }))
+    );
     return;
   }
 
@@ -82,28 +94,22 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first strategy for static assets
+  // Network-first for everything else (images, fonts, etc.)
   event.respondWith(
-    caches.match(request)
+    fetch(request)
       .then(response => {
-        if (response) {
-          return response;
+        // Only cache successful responses
+        if (response && response.status === 200 && response.type !== 'error') {
+          const responseClone = response.clone();
+          caches.open(DYNAMIC_CACHE)
+            .then(cache => cache.put(request, responseClone));
         }
-
-        return fetch(request)
-          .then(response => {
-            // Don't cache non-successful responses
-            if (!response || response.status !== 200 || response.type === 'error') {
-              return response;
-            }
-
-            // Clone and cache the response
-            const responseClone = response.clone();
-            caches.open(DYNAMIC_CACHE)
-              .then(cache => cache.put(request, responseClone));
-
-            return response;
-          });
+        return response;
+      })
+      .catch(() => {
+        // Fallback to cache if offline
+        return caches.match(request)
+          .then(response => response || new Response('Offline', { status: 503 }));
       })
   );
 });
