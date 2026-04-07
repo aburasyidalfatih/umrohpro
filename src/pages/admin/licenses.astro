@@ -1,0 +1,171 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { requireAuth } from '@/lib/auth';
+import { prisma } from '@/lib/db';
+import crypto from 'crypto';
+
+try { requireAuth(Astro.cookies); } catch { return Astro.redirect('/admin/login'); }
+
+function generateKey(): string {
+  const seg = () => crypto.randomBytes(4).toString('hex').toUpperCase();
+  return `UMP-${seg()}-${seg()}-${seg()}`;
+}
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = form.get('_action') as string;
+  if (action === 'create') {
+    await prisma.license.create({
+      data: {
+        key: generateKey(),
+        plan: form.get('plan') as string,
+        buyerName: form.get('buyerName') as string || null,
+        buyerEmail: form.get('buyerEmail') as string || null,
+        notes: form.get('notes') as string || null,
+        status: 'inactive',
+      },
+    });
+  } else if (action === 'revoke') {
+    await prisma.license.update({ where: { id: Number(form.get('id')) }, data: { status: 'revoked' } });
+  } else if (action === 'reset_domain') {
+    await prisma.license.update({ where: { id: Number(form.get('id')) }, data: { domain: null, status: 'inactive', activatedAt: null } });
+  } else if (action === 'reactivate') {
+    await prisma.license.update({ where: { id: Number(form.get('id')) }, data: { status: 'active' } });
+  }
+  return Astro.redirect('/admin/licenses');
+}
+
+const licenses = await prisma.license.findMany({ orderBy: { createdAt: 'desc' } });
+const stats = {
+  total: licenses.length,
+  active: licenses.filter(l => l.status === 'active').length,
+  inactive: licenses.filter(l => l.status === 'inactive').length,
+  revoked: licenses.filter(l => l.status === 'revoked').length,
+};
+---
+
+<AdminLayout title="Licenses" activePage="licenses">
+
+  <div class="stat-grid" style="grid-template-columns:repeat(4,1fr)">
+    <div class="stat-card blue"><div class="stat-card-label">Total</div><div class="stat-card-value">{stats.total}</div></div>
+    <div class="stat-card green"><div class="stat-card-label">Active</div><div class="stat-card-value">{stats.active}</div></div>
+    <div class="stat-card amber"><div class="stat-card-label">Inactive</div><div class="stat-card-value">{stats.inactive}</div></div>
+    <div class="stat-card red"><div class="stat-card-label">Revoked</div><div class="stat-card-value">{stats.revoked}</div></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start">
+
+    <!-- Create Form -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Generate License Key</span></div>
+      <div class="card-body">
+        <form method="POST">
+          <input type="hidden" name="_action" value="create" />
+          <div class="form-group">
+            <label class="form-label">Plan</label>
+            <select name="plan" required class="form-select">
+              <option value="starter">Starter — Rp 1.5 Jt</option>
+              <option value="professional">Professional — Rp 2.5 Jt</option>
+              <option value="enterprise">Enterprise — Rp 5.5 Jt/tahun</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nama Pembeli</label>
+            <input type="text" name="buyerName" class="form-input" placeholder="Nama travel / perorangan" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email Pembeli</label>
+            <input type="email" name="buyerEmail" class="form-input" placeholder="email@contoh.com" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Catatan</label>
+            <textarea name="notes" class="form-textarea" placeholder="Order ID, tanggal bayar, dll" rows="2"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%">Generate Key</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- License Table -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">All Licenses ({licenses.length})</span>
+      </div>
+      <div class="table-wrap">
+        {licenses.length === 0 ? (
+          <div class="empty-state">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+            <h3>No licenses yet</h3>
+            <p>Generate your first license key</p>
+          </div>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>License Key</th>
+                <th>Buyer</th>
+                <th>Plan</th>
+                <th>Status</th>
+                <th>Domain</th>
+                <th>Expires</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {licenses.map(l => {
+                const isExpired = l.expiresAt && l.expiresAt < new Date();
+                return (
+                  <tr>
+                    <td class="td-mono">{l.key}</td>
+                    <td>
+                      <div style="font-weight:600">{l.buyerName || '—'}</div>
+                      {l.buyerEmail && <div class="td-muted" style="font-size:11px">{l.buyerEmail}</div>}
+                    </td>
+                    <td>
+                      <span class={`badge ${l.plan === 'enterprise' ? 'badge-amber' : l.plan === 'professional' ? 'badge-purple' : 'badge-blue'}`}>
+                        {l.plan}
+                      </span>
+                    </td>
+                    <td>
+                      <span class={`badge ${l.status === 'active' ? 'badge-green' : l.status === 'revoked' ? 'badge-red' : 'badge-gray'}`}>
+                        {isExpired && l.status === 'active' ? 'update expired' : l.status}
+                      </span>
+                    </td>
+                    <td class="td-muted">{l.domain || '—'}</td>
+                    <td class="td-muted">{l.expiresAt ? new Date(l.expiresAt).toLocaleDateString('id-ID') : '—'}</td>
+                    <td>
+                      <div style="display:flex;gap:6px;flex-wrap:wrap">
+                        {l.domain && (
+                          <form method="POST" style="display:inline">
+                            <input type="hidden" name="_action" value="reset_domain" />
+                            <input type="hidden" name="id" value={l.id} />
+                            <button type="submit" onclick="return confirm('Reset domain?')" class="btn btn-outline btn-xs">Reset</button>
+                          </form>
+                        )}
+                        {l.status === 'active' && (
+                          <form method="POST" style="display:inline">
+                            <input type="hidden" name="_action" value="revoke" />
+                            <input type="hidden" name="id" value={l.id} />
+                            <button type="submit" onclick="return confirm('Revoke lisensi ini?')" class="btn btn-danger btn-xs">Revoke</button>
+                          </form>
+                        )}
+                        {l.status === 'revoked' && (
+                          <form method="POST" style="display:inline">
+                            <input type="hidden" name="_action" value="reactivate" />
+                            <input type="hidden" name="id" value={l.id} />
+                            <button type="submit" class="btn btn-primary btn-xs">Reactivate</button>
+                          </form>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+
+  </div>
+</AdminLayout>

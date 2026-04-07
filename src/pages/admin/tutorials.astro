@@ -1,0 +1,105 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { requireAuth } from '@/lib/auth';
+import { prisma } from '@/lib/db';
+
+try { requireAuth(Astro.cookies); } catch { return Astro.redirect('/admin/login'); }
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = form.get('_action') as string;
+  if (action === 'create' || action === 'update') {
+    const data = {
+      title: form.get('title') as string,
+      content: form.get('content') as string,
+      category: form.get('category') as string,
+      sortOrder: Number(form.get('sortOrder') || 0),
+      published: form.get('published') === 'on',
+    };
+    if (action === 'update') await prisma.tutorial.update({ where: { id: Number(form.get('id')) }, data });
+    else await prisma.tutorial.create({ data });
+  } else if (action === 'delete') {
+    await prisma.tutorial.delete({ where: { id: Number(form.get('id')) } });
+  }
+  return Astro.redirect('/admin/tutorials');
+}
+
+const editId = Astro.url.searchParams.get('edit');
+const editItem = editId ? await prisma.tutorial.findUnique({ where: { id: Number(editId) } }) : null;
+const tutorials = await prisma.tutorial.findMany({ orderBy: [{ category: 'asc' }, { sortOrder: 'asc' }] });
+---
+
+<AdminLayout title="Tutorials" activePage="tutorials">
+  <div style="display:grid;grid-template-columns:360px 1fr;gap:20px;align-items:start">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{editItem ? 'Edit Tutorial' : 'Tambah Tutorial'}</span>
+        {editItem && <a href="/admin/tutorials" class="btn btn-outline btn-xs">Batal</a>}
+      </div>
+      <div class="card-body">
+        <form method="POST">
+          {editItem && <input type="hidden" name="id" value={editItem.id} />}
+          <input type="hidden" name="_action" value={editItem ? 'update' : 'create'} />
+          <div class="form-group">
+            <label class="form-label">Judul</label>
+            <input type="text" name="title" required class="form-input" value={editItem?.title || ''} />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Kategori</label>
+            <select name="category" required class="form-select">
+              <option value="installation" selected={editItem?.category === 'installation'}>Instalasi</option>
+              <option value="usage" selected={editItem?.category === 'usage'}>Cara Penggunaan</option>
+              <option value="faq" selected={editItem?.category === 'faq'}>FAQ</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Konten (HTML)</label>
+            <textarea name="content" rows="8" required class="form-textarea" style="font-family:monospace;font-size:12px">{editItem?.content || ''}</textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Urutan</label>
+            <input type="number" name="sortOrder" class="form-input" value={editItem?.sortOrder ?? 0} />
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+            <input type="checkbox" name="published" id="pub" checked={editItem?.published ?? true} style="width:16px;height:16px;accent-color:var(--primary)" />
+            <label for="pub" style="font-size:13px;font-weight:500;cursor:pointer">Published</label>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%">{editItem ? 'Simpan' : 'Tambah'}</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Semua Tutorial ({tutorials.length})</span></div>
+      <div class="table-wrap">
+        {tutorials.length === 0 ? (
+          <div class="empty-state"><h3>Belum ada tutorial</h3></div>
+        ) : (
+          <table>
+            <thead><tr><th>Judul</th><th>Kategori</th><th>Urutan</th><th>Status</th><th>Aksi</th></tr></thead>
+            <tbody>
+              {tutorials.map(t => (
+                <tr>
+                  <td style="font-weight:600">{t.title}</td>
+                  <td><span class="badge badge-blue">{t.category}</span></td>
+                  <td class="td-muted">{t.sortOrder}</td>
+                  <td><span class={`badge ${t.published ? 'badge-green' : 'badge-gray'}`}>{t.published ? 'Published' : 'Draft'}</span></td>
+                  <td>
+                    <div style="display:flex;gap:6px">
+                      <a href={`/admin/tutorials?edit=${t.id}`} class="btn btn-outline btn-xs">Edit</a>
+                      <form method="POST" style="display:inline" onsubmit="return confirm('Hapus?')">
+                        <input type="hidden" name="_action" value="delete" />
+                        <input type="hidden" name="id" value={t.id} />
+                        <button type="submit" class="btn btn-danger btn-xs">Hapus</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  </div>
+</AdminLayout>

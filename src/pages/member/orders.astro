@@ -1,0 +1,117 @@
+---
+import MemberLayout from '@/layouts/MemberLayout.astro';
+import { requireMember } from '@/lib/memberAuth';
+import { prisma } from '@/lib/db';
+
+try { requireMember(Astro.cookies); } catch { return Astro.redirect('/member/login'); }
+const { memberId } = requireMember(Astro.cookies);
+
+const orders = await prisma.order.findMany({ where: { memberId }, orderBy: { createdAt: 'desc' } });
+const planLabels: Record<string, string> = { starter: 'Starter', professional: 'Professional', enterprise: 'Enterprise' };
+const planPrices: Record<string, string> = { starter: 'Rp 1.500.000', professional: 'Rp 2.500.000', enterprise: 'Rp 5.500.000/tahun' };
+
+const bankAccounts = await prisma.paymentSettings.findMany({
+  where: { isActive: true },
+  orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+});
+---
+
+<MemberLayout title="Invoice & Lisensi" activePage="orders">
+  {orders.length === 0 ? (
+    <div class="empty-state">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      <h3>Belum ada invoice</h3>
+      <p>Pilih paket di <a href="/#harga" style="color:var(--primary)">halaman harga</a> untuk mulai</p>
+    </div>
+  ) : orders.map(order => (
+    <div class="card" style="margin-bottom:20px">
+      <div class="card-header">
+        <div>
+          <span class="card-title">Invoice #{order.id} — {planLabels[order.plan]}</span>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px">{new Date(order.createdAt).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}</div>
+        </div>
+        <span class={`badge ${order.status === 'paid' ? 'badge-green' : order.status === 'cancelled' ? 'badge-red' : 'badge-amber'}`}>
+          {order.status === 'paid' ? 'Lunas' : order.status === 'cancelled' ? 'Dibatalkan' : 'Menunggu Pembayaran'}
+        </span>
+      </div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+          <div>
+            <table style="width:100%;font-size:13px">
+              <tr><td style="color:var(--text-muted);padding:3px 0">Paket</td><td style="font-weight:600">{planLabels[order.plan]}</td></tr>
+              <tr><td style="color:var(--text-muted);padding:3px 0">Harga</td><td style="font-weight:700;color:var(--primary)">{planPrices[order.plan]}</td></tr>
+              {order.status === 'paid' && order.paidAt && (
+                <tr><td style="color:var(--text-muted);padding:3px 0">Dibayar</td><td>{new Date(order.paidAt).toLocaleDateString('id-ID')}</td></tr>
+              )}
+              {order.licenseKey && (
+                <tr>
+                  <td style="color:var(--text-muted);padding:3px 0">License Key</td>
+                  <td>
+                    <code style="font-size:11px;background:#f0fdf4;padding:2px 6px;border-radius:4px;font-weight:700">{order.licenseKey}</code>
+                    <button onclick={`navigator.clipboard.writeText('${order.licenseKey}');this.textContent='✓';setTimeout(()=>this.textContent='Copy',2000)`} class="btn btn-outline btn-xs" style="margin-left:6px">Copy</button>
+                  </td>
+                </tr>
+              )}
+            </table>
+          </div>
+
+          {order.status === 'pending' && (
+            <div>
+              <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:12px;margin-bottom:12px;font-size:12px">
+                <div style="font-weight:700;margin-bottom:6px">Transfer ke:</div>
+                {bankAccounts.length === 0 ? (
+                  <div style="color:#92400e">Hubungi admin untuk info rekening pembayaran.</div>
+                ) : bankAccounts.map((b, i) => (
+                  <div style={i > 0 ? 'margin-top:8px;padding-top:8px;border-top:1px solid #fde68a' : ''}>
+                    <div>Bank: <strong>{b.bankName}</strong></div>
+                    <div>No. Rekening: <strong>{b.accountNumber}</strong></div>
+                    <div>Atas Nama: <strong>{b.accountName}</strong></div>
+                  </div>
+                ))}
+                <div style="margin-top:6px;color:#92400e">Nominal: <strong>{planPrices[order.plan]}</strong></div>
+              </div>
+              <form id={`uploadForm-${order.id}`} enctype="multipart/form-data">
+                <input type="hidden" name="orderId" value={order.id} />
+                <div class="form-group">
+                  <label class="form-label">Upload Bukti Transfer</label>
+                  <input type="file" name="proof" accept="image/*,.pdf" class="form-input" style="padding:6px" required />
+                </div>
+                <div id={`uploadMsg-${order.id}`} class="hidden" style="margin-bottom:8px"></div>
+                <button type="submit" class="btn btn-primary btn-sm" style="width:100%">Upload Bukti Pembayaran</button>
+              </form>
+            </div>
+          )}
+
+          {order.status === 'paid' && !order.licenseKey && (
+            <div class="alert alert-info">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              Pembayaran dikonfirmasi. License key sedang diproses oleh admin.
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  ))}
+</MemberLayout>
+
+<script>
+  document.querySelectorAll('form[id^="uploadForm-"]').forEach(form => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.target as HTMLFormElement;
+      const orderId = (f.querySelector('[name="orderId"]') as HTMLInputElement).value;
+      const msg = document.getElementById(`uploadMsg-${orderId}`)!;
+      const btn = f.querySelector('button') as HTMLButtonElement;
+      const orig = btn.textContent; btn.disabled = true; btn.textContent = 'Mengupload...';
+      try {
+        const r = await fetch('/api/member/upload-proof', { method: 'POST', body: new FormData(f) });
+        const res = await r.json();
+        msg.className = r.ok ? 'alert alert-success' : 'alert alert-error';
+        msg.textContent = res.message || res.error;
+        msg.classList.remove('hidden');
+        if (r.ok) setTimeout(() => location.reload(), 2000);
+        else { btn.disabled = false; btn.textContent = orig; }
+      } catch { btn.disabled = false; btn.textContent = orig; }
+    });
+  });
+</script>

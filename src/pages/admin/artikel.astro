@@ -1,0 +1,144 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { requireAuth } from '@/lib/auth';
+import { prisma } from '@/lib/db';
+
+try { requireAuth(Astro.cookies); } catch { return Astro.redirect('/admin/login'); }
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = form.get('_action') as string;
+  if (action === 'delete') {
+    await prisma.article.delete({ where: { id: Number(form.get('id')) } });
+  } else if (action === 'toggle') {
+    const a = await prisma.article.findUnique({ where: { id: Number(form.get('id')) } });
+    if (a) await prisma.article.update({ where: { id: a.id }, data: { published: !a.published } });
+  } else {
+    const id = form.get('id') ? Number(form.get('id')) : null;
+    const title = form.get('title') as string;
+    const slug = (form.get('slug') as string) || title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const data = {
+      title, slug,
+      excerpt: form.get('excerpt') as string || null,
+      content: form.get('content') as string,
+      metaTitle: form.get('metaTitle') as string || null,
+      metaDesc: form.get('metaDesc') as string || null,
+      published: form.get('published') === 'on',
+    };
+    if (id) await prisma.article.update({ where: { id }, data });
+    else await prisma.article.create({ data });
+  }
+  return Astro.redirect('/admin/artikel');
+}
+
+const editId = Astro.url.searchParams.get('edit');
+const editArticle = editId ? await prisma.article.findUnique({ where: { id: Number(editId) } }) : null;
+const articles = await prisma.article.findMany({ orderBy: { createdAt: 'desc' } });
+---
+
+<AdminLayout title="Artikel" activePage="artikel">
+  <div style="display:grid;grid-template-columns:360px 1fr;gap:20px;align-items:start">
+
+    <!-- Form -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{editArticle ? 'Edit Artikel' : 'Tambah Artikel'}</span>
+        {editArticle && <a href="/admin/artikel" class="btn btn-outline btn-xs">Batal</a>}
+      </div>
+      <div class="card-body">
+        <form method="POST">
+          {editArticle && <input type="hidden" name="id" value={editArticle.id} />}
+          <input type="hidden" name="_action" value="save" />
+
+          <div class="form-group">
+            <label class="form-label">Judul *</label>
+            <input type="text" name="title" required value={editArticle?.title || ''} class="form-input" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Slug URL</label>
+            <input type="text" name="slug" value={editArticle?.slug || ''} class="form-input" placeholder="auto-generate dari judul" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Excerpt</label>
+            <textarea name="excerpt" rows="2" class="form-textarea">{editArticle?.excerpt || ''}</textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Konten * (HTML)</label>
+            <textarea name="content" rows="10" required class="form-textarea" style="font-family:monospace;font-size:12px">{editArticle?.content || ''}</textarea>
+          </div>
+          <div style="border-top:1px solid var(--border);padding-top:16px;margin-top:4px">
+            <div class="form-group">
+              <label class="form-label">Meta Title</label>
+              <input type="text" name="metaTitle" value={editArticle?.metaTitle || ''} class="form-input" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Meta Description</label>
+              <textarea name="metaDesc" rows="2" class="form-textarea">{editArticle?.metaDesc || ''}</textarea>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+            <input type="checkbox" name="published" id="pub" checked={editArticle?.published ?? false} style="width:16px;height:16px;accent-color:var(--primary)" />
+            <label for="pub" style="font-size:13px;font-weight:500;cursor:pointer">Publish sekarang</label>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%">
+            {editArticle ? 'Simpan Perubahan' : 'Tambah Artikel'}
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- List -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Semua Artikel ({articles.length})</span>
+        <a href="/artikel" target="_blank" class="btn btn-outline btn-xs">Lihat Publik</a>
+      </div>
+      <div class="table-wrap">
+        {articles.length === 0 ? (
+          <div class="empty-state">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/></svg>
+            <h3>Belum ada artikel</h3>
+          </div>
+        ) : (
+          <table>
+            <thead>
+              <tr><th>Judul</th><th>Slug</th><th>Status</th><th>Tanggal</th><th>Aksi</th></tr>
+            </thead>
+            <tbody>
+              {articles.map(a => (
+                <tr>
+                  <td style="max-width:220px">
+                    <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{a.title}</div>
+                  </td>
+                  <td class="td-mono td-muted">{a.slug}</td>
+                  <td>
+                    <span class={`badge ${a.published ? 'badge-green' : 'badge-gray'}`}>
+                      {a.published ? 'Published' : 'Draft'}
+                    </span>
+                  </td>
+                  <td class="td-muted">{new Date(a.createdAt).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})}</td>
+                  <td>
+                    <div style="display:flex;gap:6px">
+                      <a href={`/admin/artikel?edit=${a.id}`} class="btn btn-outline btn-xs">Edit</a>
+                      <form method="POST" style="display:inline">
+                        <input type="hidden" name="_action" value="toggle" />
+                        <input type="hidden" name="id" value={a.id} />
+                        <button type="submit" class="btn btn-outline btn-xs">{a.published ? 'Unpublish' : 'Publish'}</button>
+                      </form>
+                      <form method="POST" style="display:inline" onsubmit="return confirm('Hapus artikel ini?')">
+                        <input type="hidden" name="_action" value="delete" />
+                        <input type="hidden" name="id" value={a.id} />
+                        <button type="submit" class="btn btn-danger btn-xs">Hapus</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+
+  </div>
+</AdminLayout>

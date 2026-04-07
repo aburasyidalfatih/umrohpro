@@ -24,6 +24,142 @@ model Contact {
   @@map("contacts")
 }
 
+model Member {
+  id          Int       @id @default(autoincrement())
+  name        String    @db.VarChar(255)
+  email       String    @unique @db.VarChar(255)
+  whatsapp    String    @db.VarChar(20)
+  password    String    @db.VarChar(255)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  orders      Order[]
+  tickets     Ticket[]
+
+  @@map("members")
+}
+
+model Order {
+  id          Int       @id @default(autoincrement())
+  memberId    Int
+  member      Member    @relation(fields: [memberId], references: [id])
+  plan        String    @db.VarChar(20)   // starter | professional | enterprise
+  amount      Int                          // in IDR
+  status      String    @default("pending") @db.VarChar(20) // pending | paid | cancelled
+  proofPath   String?   @db.VarChar(500)
+  notes       String?   @db.Text
+  licenseKey  String?   @db.VarChar(64)
+  paidAt      DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([memberId])
+  @@index([status])
+  @@map("orders")
+}
+
+model Tutorial {
+  id          Int      @id @default(autoincrement())
+  title       String   @db.VarChar(255)
+  content     String   @db.LongText
+  category    String   @db.VarChar(50)   // installation | usage | faq
+  sortOrder   Int      @default(0)
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category])
+  @@map("tutorials")
+}
+
+model Ticket {
+  id          Int       @id @default(autoincrement())
+  memberId    Int
+  member      Member    @relation(fields: [memberId], references: [id])
+  subject     String    @db.VarChar(255)
+  status      String    @default("open") @db.VarChar(20) // open | replied | closed
+  messages    TicketMessage[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([memberId])
+  @@index([status])
+  @@map("tickets")
+}
+
+model TicketMessage {
+  id        Int      @id @default(autoincrement())
+  ticketId  Int
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  sender    String   @db.VarChar(10)  // member | admin
+  message   String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@map("ticket_messages")
+}
+
+model PendingRelease {
+  id             Int      @id @default(autoincrement())
+  branch         String   @db.VarChar(100)
+  commitSha      String   @db.VarChar(40)
+  pusher         String   @db.VarChar(100)
+  repoName       String   @db.VarChar(200)
+  commitMessages String   @db.Text
+  dismissed      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  @@map("pending_releases")
+}
+
+model AppVersion {
+  id          Int      @id @default(autoincrement())
+  version     String   @db.VarChar(20)   // e.g. 1.0.0
+  changelog   String   @db.Text
+  zipPath     String?  @db.VarChar(500)  // path to zip file on server
+  stable      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([stable])
+  @@map("app_versions")
+}
+
+model License {
+  id          Int       @id @default(autoincrement())
+  key         String    @unique @db.VarChar(64)
+  plan        String    @db.VarChar(20)  // starter | professional | enterprise
+  status      String    @default("inactive") @db.VarChar(20) // inactive | active | expired | revoked
+  domain      String?   @db.VarChar(255)
+  buyerName   String?   @db.VarChar(255)
+  buyerEmail  String?   @db.VarChar(255)
+  notes       String?   @db.Text
+  activatedAt DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([key])
+  @@index([status])
+  @@map("licenses")
+}
+
+model Article {
+  id          Int      @id @default(autoincrement())
+  title       String   @db.VarChar(255)
+  slug        String   @unique @db.VarChar(255)
+  excerpt     String?  @db.Text
+  content     String   @db.LongText
+  metaTitle   String?  @db.VarChar(255)
+  metaDesc    String?  @db.Text
+  published   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([slug])
+  @@index([published])
+  @@index([createdAt])
+  @@map("articles")
+}
+
 model Admin {
   id                    Int      @id @default(autoincrement())
   username              String   @unique @db.VarChar(100)
@@ -51,4 +187,17 @@ model GoogleSettings {
   updatedAt    DateTime @updatedAt
 
   @@map("google_settings")
+}
+
+model PaymentSettings {
+  id          Int      @id @default(autoincrement())
+  bankName    String   @db.VarChar(100)
+  accountNumber String @db.VarChar(50)
+  accountName String   @db.VarChar(255)
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("payment_settings")
 }

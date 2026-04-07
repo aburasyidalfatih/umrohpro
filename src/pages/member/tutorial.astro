@@ -1,0 +1,38 @@
+---
+import MemberLayout from '@/layouts/MemberLayout.astro';
+import { requireMember } from '@/lib/memberAuth';
+import { prisma } from '@/lib/db';
+
+try { requireMember(Astro.cookies); } catch { return Astro.redirect('/member/login'); }
+
+const tutorials = await prisma.tutorial.findMany({ where: { published: true }, orderBy: [{ category: 'asc' }, { sortOrder: 'asc' }] });
+const categories = { installation: 'Instalasi', usage: 'Cara Penggunaan', faq: 'FAQ' };
+const grouped = Object.groupBy(tutorials, t => t.category);
+---
+
+<MemberLayout title="Tutorial" activePage="tutorial">
+  {tutorials.length === 0 ? (
+    <div class="empty-state">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+      <h3>Tutorial belum tersedia</h3>
+      <p>Segera hadir</p>
+    </div>
+  ) : Object.entries(categories).map(([key, label]) => grouped[key]?.length ? (
+    <div style="margin-bottom:32px">
+      <h2 style="font-size:16px;font-weight:800;color:var(--text);margin-bottom:16px;padding-bottom:8px;border-bottom:2px solid var(--primary)">{label}</h2>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        {grouped[key]!.map(t => (
+          <div class="card">
+            <button class="card-header" style="width:100%;text-align:left;background:none;border:none;cursor:pointer" onclick="this.nextElementSibling.classList.toggle('hidden')">
+              <span class="card-title">{t.title}</span>
+              <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div class="card-body hidden">
+              <div style="font-size:13px;color:#374151;line-height:1.8" set:html={t.content} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  ) : null)}
+</MemberLayout>

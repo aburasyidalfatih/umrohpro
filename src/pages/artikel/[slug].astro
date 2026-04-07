@@ -1,0 +1,204 @@
+---
+import ArticleNav from '@/components/ArticleNav.astro';
+import { prisma } from '@/lib/db';
+
+const { slug } = Astro.params;
+const article = await prisma.article.findFirst({
+  where: { slug, published: true },
+});
+
+if (!article) return Astro.redirect('/artikel');
+
+const relatedArticles = await prisma.article.findMany({
+  where: { published: true, NOT: { slug } },
+  orderBy: { createdAt: 'desc' },
+  take: 4,
+  select: { title: true, slug: true },
+});
+
+const baseUrl = 'https://umrohpro.com';
+const canonicalUrl = `${baseUrl}/artikel/${article.slug}`;
+const publishedDate = article.createdAt.toISOString();
+const modifiedDate = article.updatedAt.toISOString();
+
+// Estimate reading time
+const wordCount = article.content.replace(/<[^>]+>/g, '').split(/\s+/).length;
+const readingTime = Math.max(1, Math.ceil(wordCount / 200));
+
+const schema = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": article.title,
+  "description": article.metaDesc || article.excerpt || '',
+  "url": canonicalUrl,
+  "datePublished": publishedDate,
+  "dateModified": modifiedDate,
+  "author": { "@type": "Organization", "name": "UmrohPro", "url": baseUrl },
+  "publisher": {
+    "@type": "Organization",
+    "name": "UmrohPro",
+    "url": baseUrl,
+    "logo": { "@type": "ImageObject", "url": `${baseUrl}/favicon.svg` }
+  },
+  "mainEntityOfPage": { "@type": "WebPage", "@id": canonicalUrl }
+});
+---
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{article.metaTitle || article.title + ' — UmrohPro'}</title>
+  <meta name="description" content={article.metaDesc || article.excerpt || ''} />
+  <link rel="canonical" href={canonicalUrl} />
+  <link rel="sitemap" href="/sitemap.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content={article.metaTitle || article.title} />
+  <meta property="og:description" content={article.metaDesc || article.excerpt || ''} />
+  <meta property="og:url" content={canonicalUrl} />
+  <meta property="og:site_name" content="UmrohPro" />
+  <meta property="article:published_time" content={publishedDate} />
+  <meta property="article:modified_time" content={modifiedDate} />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json" set:html={schema} />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --green: #059669; --green-light: #d1fae5; --green-dark: #047857; --text: #111827; --muted: #6b7280; --border: #e5e7eb; --bg: #f9fafb; --white: #ffffff; --radius: 12px; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+
+    /* Article layout */
+    .article-wrap { max-width: 720px; margin: 0 auto; padding: 96px 24px 80px; }
+
+    /* Breadcrumb */
+    .breadcrumb { font-size: 13px; color: var(--muted); margin-bottom: 20px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .breadcrumb a { color: var(--muted); text-decoration: none; }
+    .breadcrumb a:hover { color: var(--green); }
+
+    /* Article header */
+    .article-tag { font-size: 12px; font-weight: 700; color: var(--green); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+    .article-wrap h1 { font-size: clamp(24px, 4vw, 38px); font-weight: 900; letter-spacing: -0.5px; line-height: 1.25; margin-bottom: 16px; color: var(--text); }
+    .article-meta { font-size: 13px; color: var(--muted); margin-bottom: 36px; padding-bottom: 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .article-meta span { display: flex; align-items: center; gap: 5px; }
+
+    /* Excerpt */
+    .article-excerpt { font-size: 18px; color: #374151; line-height: 1.7; margin-bottom: 32px; padding: 20px 24px; background: var(--green-light); border-left: 4px solid var(--green); border-radius: 0 var(--radius) var(--radius) 0; font-weight: 500; }
+
+    /* Prose */
+    .prose h2 { font-size: 22px; font-weight: 800; color: var(--text); margin: 40px 0 12px; letter-spacing: -0.3px; }
+    .prose h3 { font-size: 17px; font-weight: 700; color: var(--text); margin: 28px 0 8px; }
+    .prose p { font-size: 16px; color: #374151; margin-bottom: 18px; line-height: 1.8; }
+    .prose ul, .prose ol { padding-left: 24px; margin-bottom: 18px; }
+    .prose li { font-size: 16px; color: #374151; margin-bottom: 8px; line-height: 1.7; }
+    .prose strong { color: var(--text); font-weight: 700; }
+    .prose a { color: var(--green); text-decoration: underline; }
+    .prose a:hover { color: var(--green-dark); }
+
+    /* Callout — auto-style blockquote */
+    .prose blockquote { background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; border-radius: var(--radius); padding: 16px 20px; margin: 24px 0; }
+    .prose blockquote p { margin: 0; font-size: 15px; color: #92400e; }
+
+    /* CTA box */
+    .cta-box { background: linear-gradient(135deg, #ecfdf5, #d1fae5); border: 1px solid #6ee7b7; border-radius: 16px; padding: 32px; text-align: center; margin: 48px 0; }
+    .cta-box h3 { font-size: 20px; font-weight: 800; color: var(--text); margin-bottom: 8px; }
+    .cta-box p { color: var(--muted); margin-bottom: 20px; font-size: 15px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 24px; border-radius: 10px; font-size: 15px; font-weight: 700; text-decoration: none; transition: all .2s; }
+    .btn-primary { background: var(--green); color: white; }
+    .btn-primary:hover { background: var(--green-dark); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(5,150,105,0.3); }
+    .btn-outline { background: white; color: var(--green); border: 2px solid var(--green); }
+    .btn-outline:hover { background: var(--green-light); }
+    .cta-buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+    /* Related */
+    .related { margin-top: 56px; padding-top: 40px; border-top: 1px solid var(--border); }
+    .related h3 { font-size: 18px; font-weight: 800; margin-bottom: 20px; color: var(--text); }
+    .related-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+    .related-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; text-decoration: none; color: var(--text); transition: all .2s; display: block; }
+    .related-card:hover { border-color: var(--green); box-shadow: 0 4px 12px rgba(5,150,105,0.1); }
+    .related-card h4 { font-size: 13px; font-weight: 600; line-height: 1.5; color: var(--text); }
+
+    /* Footer */
+    footer { padding: 32px 24px; border-top: 1px solid var(--border); text-align: center; background: var(--white); }
+    footer a { color: var(--muted); text-decoration: none; font-size: 13px; margin: 0 12px; }
+    footer a:hover { color: var(--green); }
+    .footer-copy { font-size: 13px; color: var(--muted); margin-top: 12px; }
+
+    @media (max-width: 640px) {
+      nav { padding: 0 16px; }
+      .article-wrap { padding: 80px 16px 60px; }
+      .cta-buttons { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<ArticleNav />
+
+<div class="article-wrap">
+
+  <nav class="breadcrumb" aria-label="breadcrumb">
+    <a href="/">Beranda</a>
+    <span>›</span>
+    <a href="/artikel">Artikel</a>
+    <span>›</span>
+    <span>{article.title}</span>
+  </nav>
+
+  <div class="article-tag">Panduan</div>
+  <h1>{article.title}</h1>
+
+  <div class="article-meta">
+    <span>
+      <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      <time datetime={publishedDate}>{new Date(article.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</time>
+    </span>
+    <span>
+      <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+      {readingTime} menit baca
+    </span>
+    <span>✍️ Tim UmrohPro</span>
+  </div>
+
+  {article.excerpt && (
+    <div class="article-excerpt">{article.excerpt}</div>
+  )}
+
+  <div class="prose" set:html={article.content} />
+
+  <div class="cta-box">
+    <h3>Siap Kelola Travel Umroh Lebih Profesional?</h3>
+    <p>Coba demo gratis atau konsultasi langsung dengan tim kami — tanpa biaya, tanpa komitmen.</p>
+    <div class="cta-buttons">
+      <a href="https://demo.umrohpro.com" target="_blank" rel="noopener noreferrer" class="btn btn-primary">🚀 Coba Demo Gratis</a>
+      <a href="/#contact" class="btn btn-outline">Konsultasi Sekarang</a>
+    </div>
+  </div>
+
+  {relatedArticles.length > 0 && (
+    <div class="related">
+      <h3>Artikel Terkait</h3>
+      <div class="related-grid">
+        {relatedArticles.map(r => (
+          <a href={`/artikel/${r.slug}`} class="related-card">
+            <h4>{r.title}</h4>
+          </a>
+        ))}
+      </div>
+    </div>
+  )}
+
+</div>
+
+<footer>
+  <a href="/">Beranda</a>
+  <a href="/artikel">Artikel</a>
+  <a href="/#features">Fitur</a>
+  <a href="/#contact">Kontak</a>
+  <div class="footer-copy">© 2025 UmrohPro. All rights reserved.</div>
+</footer>
+
+</body>
+</html>

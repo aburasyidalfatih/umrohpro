@@ -1,0 +1,107 @@
+---
+import MemberLayout from '@/layouts/MemberLayout.astro';
+import { requireMember } from '@/lib/memberAuth';
+import { prisma } from '@/lib/db';
+
+try { requireMember(Astro.cookies); } catch { return Astro.redirect('/member/login'); }
+const { memberId } = requireMember(Astro.cookies);
+
+const tickets = await prisma.ticket.findMany({
+  where: { memberId },
+  include: { messages: { orderBy: { createdAt: 'asc' } } },
+  orderBy: { updatedAt: 'desc' },
+});
+---
+
+<MemberLayout title="Support" activePage="support">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start">
+
+    <!-- New Ticket -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Buat Tiket Baru</span></div>
+      <div class="card-body">
+        <form id="newTicketForm">
+          <div class="form-group">
+            <label class="form-label">Subjek</label>
+            <input type="text" name="subject" required class="form-input" placeholder="Masalah yang Anda hadapi" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Pesan</label>
+            <textarea name="message" rows="5" required class="form-textarea" placeholder="Jelaskan masalah Anda secara detail..."></textarea>
+          </div>
+          <div id="newTicketMsg" class="hidden" style="margin-bottom:8px"></div>
+          <button type="submit" class="btn btn-primary" style="width:100%">Kirim Tiket</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Ticket List -->
+    <div>
+      {tickets.length === 0 ? (
+        <div class="empty-state">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+          <h3>Belum ada tiket</h3>
+        </div>
+      ) : tickets.map(ticket => (
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-header">
+            <div>
+              <span class="card-title">{ticket.subject}</span>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:2px">#{ticket.id} · {new Date(ticket.updatedAt).toLocaleDateString('id-ID')}</div>
+            </div>
+            <span class={`badge ${ticket.status === 'open' ? 'badge-blue' : ticket.status === 'replied' ? 'badge-green' : 'badge-gray'}`}>
+              {ticket.status === 'open' ? 'Open' : ticket.status === 'replied' ? 'Dibalas' : 'Closed'}
+            </span>
+          </div>
+          <div class="card-body">
+            <div style="max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
+              {ticket.messages.map(m => (
+                <div style={`padding:8px 12px;border-radius:8px;font-size:12px;${m.sender === 'admin' ? 'background:#f0fdf4;border:1px solid #bbf7d0;align-self:flex-start' : 'background:#eff6ff;border:1px solid #bfdbfe;align-self:flex-end'}`}>
+                  <div style="font-weight:700;margin-bottom:2px;font-size:11px;color:var(--text-muted)">{m.sender === 'admin' ? 'Admin' : 'Anda'}</div>
+                  {m.message}
+                </div>
+              ))}
+            </div>
+            {ticket.status !== 'closed' && (
+              <form class="replyForm" data-ticket-id={ticket.id} style="display:flex;gap:8px">
+                <input type="text" name="message" required class="form-input" placeholder="Balas..." style="flex:1" />
+                <button type="submit" class="btn btn-primary btn-sm">Kirim</button>
+              </form>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+
+  </div>
+</MemberLayout>
+
+<script>
+  document.getElementById('newTicketForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.target as HTMLFormElement;
+    const msg = document.getElementById('newTicketMsg')!;
+    const btn = form.querySelector('button') as HTMLButtonElement;
+    const orig = btn.textContent; btn.disabled = true; btn.textContent = 'Mengirim...';
+    const data = Object.fromEntries(new FormData(form).entries());
+    try {
+      const r = await fetch('/api/member/ticket', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+      const res = await r.json();
+      if (r.ok) { msg.className = 'alert alert-success'; msg.textContent = 'Tiket berhasil dibuat!'; msg.classList.remove('hidden'); setTimeout(() => location.reload(), 1500); }
+      else { msg.className = 'alert alert-error'; msg.textContent = res.error; msg.classList.remove('hidden'); btn.disabled = false; btn.textContent = orig; }
+    } catch { btn.disabled = false; btn.textContent = orig; }
+  });
+
+  document.querySelectorAll('.replyForm').forEach(form => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.target as HTMLFormElement;
+      const ticketId = Number(f.dataset.ticketId);
+      const message = (f.querySelector('[name="message"]') as HTMLInputElement).value;
+      const btn = f.querySelector('button') as HTMLButtonElement;
+      btn.disabled = true;
+      await fetch('/api/member/ticket', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ticketId, message }) });
+      location.reload();
+    });
+  });
+</script>

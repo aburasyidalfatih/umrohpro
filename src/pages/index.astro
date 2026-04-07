@@ -26,9 +26,19 @@ const waLink = `https://wa.me/${waNumber}?text=Halo,%20saya%20tertarik%20dengan%
           </a>
         </div>
         
-        <div class="hidden md:flex items-center space-x-8">
-          <a href="#contact" class="px-6 py-2 gradient-bg text-white rounded-lg font-semibold hover:shadow-lg transform hover:-translate-y-0.5 transition duration-200">
-            Konsultasi Sekarang
+        <div class="hidden md:flex items-center space-x-6">
+          <a href="#features" class="text-gray-600 hover:text-emerald-600 font-medium text-sm transition duration-200">Fitur</a>
+          <a href="#owner-benefits" class="text-gray-600 hover:text-emerald-600 font-medium text-sm transition duration-200">Untuk Travel</a>
+          <a href="#agent-benefits" class="text-gray-600 hover:text-emerald-600 font-medium text-sm transition duration-200">Untuk Agen</a>
+          <a href="#demo" class="text-gray-600 hover:text-emerald-600 font-medium text-sm transition duration-200">Demo</a>
+          <a href="#harga" class="text-gray-600 hover:text-emerald-600 font-medium text-sm transition duration-200">Harga</a>
+          <a href="/artikel" class="text-gray-600 hover:text-emerald-600 font-medium text-sm transition duration-200">Artikel</a>
+          <a href="/member/login" class="text-gray-600 hover:text-emerald-600 font-medium text-sm transition duration-200">Member</a>
+          <a href="https://demo.umrohpro.com" target="_blank" rel="noopener noreferrer" class="px-5 py-2 border-2 border-emerald-600 text-emerald-600 rounded-lg font-semibold text-sm hover:bg-emerald-50 transition duration-200">
+            Coba Demo
+          </a>
+          <a href="#contact" class="px-5 py-2 gradient-bg text-white rounded-lg font-semibold text-sm hover:shadow-lg transform hover:-translate-y-0.5 transition duration-200">
+            Konsultasi
           </a>
         </div>
         
@@ -46,10 +56,21 @@ const waLink = `https://wa.me/${waNumber}?text=Halo,%20saya%20tertarik%20dengan%
       </div>
       
       <div id="mobile-menu" class="hidden md:hidden pb-3 pt-2">
-        <div class="flex flex-col space-y-2">
-          <a href="#contact" class="px-4 py-2.5 gradient-bg text-white rounded-lg font-semibold text-center text-sm">
-            Konsultasi Sekarang
-          </a>
+        <div class="flex flex-col space-y-1">
+          <a href="#features" class="px-4 py-2.5 text-gray-700 hover:bg-gray-50 rounded-lg font-medium text-sm">Fitur</a>
+          <a href="#owner-benefits" class="px-4 py-2.5 text-gray-700 hover:bg-gray-50 rounded-lg font-medium text-sm">Untuk Travel</a>
+          <a href="#agent-benefits" class="px-4 py-2.5 text-gray-700 hover:bg-gray-50 rounded-lg font-medium text-sm">Untuk Agen</a>
+          <a href="#demo" class="px-4 py-2.5 text-gray-700 hover:bg-gray-50 rounded-lg font-medium text-sm">Demo</a>
+          <a href="#harga" class="px-4 py-2.5 text-gray-700 hover:bg-gray-50 rounded-lg font-medium text-sm">Harga</a>
+          <a href="/artikel" class="px-4 py-2.5 text-gray-700 hover:bg-gray-50 rounded-lg font-medium text-sm">Artikel</a>
+          <div class="pt-1 flex flex-col space-y-2">
+            <a href="https://demo.umrohpro.com" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 border-2 border-emerald-600 text-emerald-600 rounded-lg font-semibold text-center text-sm">
+              Coba Demo
+            </a>
+            <a href="#contact" class="px-4 py-2.5 gradient-bg text-white rounded-lg font-semibold text-center text-sm">
+              Konsultasi Sekarang
+            </a>
+          </div>
         </div>
       </div>
     </div>
@@ -132,13 +153,11 @@ const waLink = `https://wa.me/${waNumber}?text=Halo,%20saya%20tertarik%20dengan%
           Semua Yang Anda Butuhkan
         </h2>
         <p class="text-sm sm:text-base md:text-lg lg:text-xl text-gray-600 max-w-2xl mx-auto px-2">
-          Fitur powerful untuk mengelola bisnis travel umroh dari booking hingga laporan keuangan
+          15+ fitur powerful untuk mengelola bisnis travel umroh dari booking, komisi, akademi, hingga website publik
         </p>
       </div>
       
       <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 md:gap-8">
-        <!-- Feature Cards will be here - keeping concise for token efficiency -->
-        <!-- I'll add key features only -->
         
         <div class="group p-4 sm:p-6 md:p-8 bg-gradient-to-br from-emerald-50 to-white rounded-xl sm:rounded-2xl border border-emerald-100 hover:shadow-xl transition duration-300">
           <div class="w-12 h-12 sm:w-14 sm:h-14 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-lg sm:rounded-xl flex items-center justify-center mb-4 sm:mb-6 group-hover:scale-110 transition">
@@ -284,10 +303,45 @@ const waLink = `https://wa.me/${waNumber}?text=Halo,%20saya%20tertarik%20dengan%
             Enkripsi data sensitif (password, API key), soft deletes untuk histori, CSP headers, rate limiting, dan audit trail untuk keamanan maksimal
           </p>
         </div>
+
+        <div class="group p-4 sm:p-6 md:p-8 bg-gradient-to-br from-sky-50 to-white rounded-xl sm:rounded-2xl border border-sky-100 hover:shadow-xl transition duration-300">
+          <div class="w-12 h-12 sm:w-14 sm:h-14 bg-gradient-to-br from-sky-500 to-sky-600 rounded-lg sm:rounded-xl flex items-center justify-center mb-4 sm:mb-6 group-hover:scale-110 transition">
+            <svg class="w-6 h-6 sm:w-7 sm:h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path>
+            </svg>
+          </div>
+          <h3 class="text-lg sm:text-xl font-bold text-gray-900 mb-2 sm:mb-3">Website Publik Bawaan</h3>
+          <p class="text-sm sm:text-base text-gray-600 leading-relaxed">
+            Website publik lengkap dengan halaman paket, galeri, blog/artikel, halaman tentang, dan kontak — semua bisa dikelola langsung dari dashboard admin tanpa coding
+          </p>
+        </div>
+
+        <div class="group p-4 sm:p-6 md:p-8 bg-gradient-to-br from-fuchsia-50 to-white rounded-xl sm:rounded-2xl border border-fuchsia-100 hover:shadow-xl transition duration-300">
+          <div class="w-12 h-12 sm:w-14 sm:h-14 bg-gradient-to-br from-fuchsia-500 to-fuchsia-600 rounded-lg sm:rounded-xl flex items-center justify-center mb-4 sm:mb-6 group-hover:scale-110 transition">
+            <svg class="w-6 h-6 sm:w-7 sm:h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"></path>
+            </svg>
+          </div>
+          <h3 class="text-lg sm:text-xl font-bold text-gray-900 mb-2 sm:mb-3">Tema & Branding Kustom</h3>
+          <p class="text-sm sm:text-base text-gray-600 leading-relaxed">
+            Pilih dari 10 tema warna (Emerald, Blue, Purple, Rose, Amber, dll) yang langsung mengubah tampilan seluruh aplikasi sesuai identitas brand travel Anda
+          </p>
+        </div>
+
+        <div class="group p-4 sm:p-6 md:p-8 bg-gradient-to-br from-orange-50 to-white rounded-xl sm:rounded-2xl border border-orange-100 hover:shadow-xl transition duration-300">
+          <div class="w-12 h-12 sm:w-14 sm:h-14 bg-gradient-to-br from-orange-500 to-orange-600 rounded-lg sm:rounded-xl flex items-center justify-center mb-4 sm:mb-6 group-hover:scale-110 transition">
+            <svg class="w-6 h-6 sm:w-7 sm:h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+            </svg>
+          </div>
+          <h3 class="text-lg sm:text-xl font-bold text-gray-900 mb-2 sm:mb-3">Activity Log & Audit Trail</h3>
+          <p class="text-sm sm:text-base text-gray-600 leading-relaxed">
+            Rekam semua aktivitas admin dan agen secara otomatis — siapa mengubah apa dan kapan. Transparansi penuh untuk keamanan dan akuntabilitas bisnis
+          </p>
+        </div>
       </div>
     </div>
   </section>
-
 
   <!-- Section: Keuntungan untuk Pemilik Travel -->
   <section id="owner-benefits" class="py-12 sm:py-16 md:py-20 px-3 sm:px-4 md:px-6 lg:px-8 bg-gradient-to-br from-gray-50 to-emerald-50">
@@ -714,7 +768,7 @@ const waLink = `https://wa.me/${waNumber}?text=Halo,%20saya%20tertarik%20dengan%
 
 
   <!-- Demo Section -->
-  <section id="demo" class="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-blue-600 via-purple-600 to-pink-500 relative overflow-hidden">
+  <section id="demo" class="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-emerald-700 via-emerald-600 to-teal-600 relative overflow-hidden">
     <!-- Background Pattern -->
     <div class="absolute inset-0 opacity-10">
       <div class="absolute inset-0" style="background-image: radial-gradient(circle, white 1px, transparent 1px); background-size: 40px 40px;"></div>
@@ -722,7 +776,7 @@ const waLink = `https://wa.me/${waNumber}?text=Halo,%20saya%20tertarik%20dengan%
     
     <!-- Floating Elements -->
     <div class="absolute top-20 left-10 w-64 h-64 bg-white opacity-10 rounded-full blur-3xl animate-pulse"></div>
-    <div class="absolute bottom-20 right-10 w-80 h-80 bg-yellow-300 opacity-10 rounded-full blur-3xl animate-pulse" style="animation-delay: 1s;"></div>
+    <div class="absolute bottom-20 right-10 w-80 h-80 bg-emerald-300 opacity-10 rounded-full blur-3xl animate-pulse" style="animation-delay: 1s;"></div>
     
     <div class="max-w-7xl mx-auto relative z-10">
       <div class="text-center mb-12">
@@ -907,6 +961,189 @@ const waLink = `https://wa.me/${waNumber}?text=Halo,%20saya%20tertarik%20dengan%
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+
+  <!-- Pricing Section -->
+  <section id="harga" class="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 bg-white">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center mb-12">
+        <span class="text-emerald-600 font-semibold text-sm uppercase tracking-wide">Harga Transparan</span>
+        <h2 class="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 mt-2 mb-4">Pilih Paket yang Sesuai</h2>
+        <p class="text-gray-600 text-lg max-w-xl mx-auto">Satu kali bayar, langsung miliki sistem manajemen travel umroh profesional</p>
+      </div>
+
+      <!-- Badge fitur universal -->
+      <div class="flex flex-wrap justify-center gap-3 mb-10">
+        {[
+          { icon: 'M5 13l4 4L19 7', text: 'Unlimited Agen' },
+          { icon: 'M5 13l4 4L19 7', text: 'Unlimited Jamaah' },
+          { icon: 'M5 13l4 4L19 7', text: 'Unlimited Booking' },
+          { icon: 'M5 13l4 4L19 7', text: 'Install di VPS / cPanel' },
+        ].map(b => (
+          <span class="inline-flex items-center gap-2 px-4 py-2 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-full text-sm font-semibold">
+            <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d={b.icon}/></svg>
+            {b.text}
+          </span>
+        ))}
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-8 items-stretch">
+
+        <!-- Paket 1 -->
+        <div class="relative flex flex-col bg-white border-2 border-gray-200 rounded-2xl p-8 hover:border-emerald-300 hover:shadow-lg transition duration-300">
+          <div class="mb-6">
+            <p class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-2">Paket Starter</p>
+            <div class="flex items-end gap-1 mb-1">
+              <span class="text-4xl font-extrabold text-gray-900">Rp 1,5 Jt</span>
+            </div>
+            <p class="text-sm text-gray-400">Bayar sekali, milik selamanya</p>
+          </div>
+
+          <ul class="space-y-3 mb-8 flex-1">
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-700">Source code Laravel lengkap</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-700">Install di VPS <strong>atau</strong> cPanel</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-700">Unlimited agen, jamaah & booking</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-700">Update gratis 1 tahun</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-red-300 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+              <span class="text-sm text-gray-400">Jasa instalasi</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-red-300 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+              <span class="text-sm text-gray-400">Free maintenance</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-red-300 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+              <span class="text-sm text-gray-400">Domain gratis</span>
+            </li>
+          </ul>
+
+          <a href="/member/register?plan=starter" class="block text-center px-6 py-3 border-2 border-emerald-600 text-emerald-600 rounded-xl font-bold text-sm hover:bg-emerald-50 transition duration-200">
+            Pilih Paket Ini
+          </a>
+        </div>
+
+        <!-- Paket 2 -->
+        <div class="relative flex flex-col bg-white border-2 border-emerald-500 rounded-2xl p-8 shadow-xl">
+          <div class="absolute -top-4 left-1/2 -translate-x-1/2">
+            <span class="px-4 py-1.5 bg-emerald-500 text-white text-xs font-bold rounded-full uppercase tracking-wide shadow">Paling Populer</span>
+          </div>
+
+          <div class="mb-6">
+            <p class="text-sm font-semibold text-emerald-600 uppercase tracking-wide mb-2">Paket Professional</p>
+            <div class="flex items-end gap-1 mb-1">
+              <span class="text-4xl font-extrabold text-gray-900">Rp 2,5 Jt</span>
+            </div>
+            <p class="text-sm text-gray-400">Bayar sekali, milik selamanya</p>
+          </div>
+
+          <ul class="space-y-3 mb-8 flex-1">
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-700">Source code Laravel lengkap</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-700">Install di VPS <strong>atau</strong> cPanel</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-700">Unlimited agen, jamaah & booking</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-700">Jasa instalasi di server Anda</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-700">Free maintenance 1 bulan</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-700">Update gratis 1 tahun</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-red-300 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+              <span class="text-sm text-gray-400">VPS hosting</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-red-300 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+              <span class="text-sm text-gray-400">Domain gratis</span>
+            </li>
+          </ul>
+
+          <a href="/member/register?plan=professional" class="block text-center px-6 py-3 gradient-bg text-white rounded-xl font-bold text-sm hover:shadow-lg transform hover:-translate-y-0.5 transition duration-200">
+            Pilih Paket Ini
+          </a>
+        </div>
+
+        <!-- Paket 3 -->
+        <div class="relative flex flex-col bg-gradient-to-br from-gray-900 to-gray-800 border-2 border-gray-700 rounded-2xl p-8 hover:border-amber-400 hover:shadow-xl transition duration-300">
+          <div class="mb-6">
+            <p class="text-sm font-semibold text-amber-400 uppercase tracking-wide mb-2">Paket Enterprise</p>
+            <div class="flex items-end gap-1 mb-1">
+              <span class="text-4xl font-extrabold text-white">Rp 5,5 Jt</span>
+            </div>
+            <p class="text-sm text-gray-400">Per tahun berlangganan</p>
+          </div>
+
+          <ul class="space-y-3 mb-8 flex-1">
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-300">Source code Laravel lengkap</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-300">Install di VPS</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-300">Unlimited agen, jamaah & booking</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-300">Jasa instalasi & konfigurasi</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-300">VPS 2 vCPU · 2 GB RAM · 40 GB SSD</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-300">Update selama berlangganan</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-300">Support prioritas</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-300">Domain gratis <span class="text-amber-300 font-semibold">(.com / .id)</span></span>
+            </li>
+          </ul>
+
+          <a href="/member/register?plan=enterprise" class="block text-center px-6 py-3 bg-amber-400 text-gray-900 rounded-xl font-bold text-sm hover:bg-amber-300 transition duration-200">
+            Pilih Paket Ini
+          </a>
+        </div>
+
+      </div>
+
+      <p class="text-center text-sm text-gray-400 mt-8">Semua paket sudah termasuk semua fitur UmrohPro. Ada pertanyaan? <a href="#contact" class="text-emerald-600 font-medium hover:underline">Hubungi kami</a></p>
     </div>
   </section>
 

@@ -3,293 +3,98 @@ import AdminLayout from '@/layouts/AdminLayout.astro';
 import { requireAuth } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 
-try {
-  requireAuth(Astro.cookies);
-} catch (error) {
-  return Astro.redirect('/admin/login');
-}
+try { requireAuth(Astro.cookies); } catch { return Astro.redirect('/admin/login'); }
 
 const adminId = requireAuth(Astro.cookies).adminId;
-const admin = await prisma.admin.findFirst({
-  where: { id: adminId }
-});
-
-if (!admin) {
-  return Astro.redirect('/admin/login');
-}
+const admin = await prisma.admin.findFirst({ where: { id: adminId } });
+if (!admin) return Astro.redirect('/admin/login');
 ---
 
-<AdminLayout title="Profile Settings">
-  <div class="min-h-screen bg-gray-100">
-    <!-- Header -->
-    <nav class="bg-white shadow-sm">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between items-center h-16">
-          <div class="flex items-center space-x-3">
-            <div class="w-10 h-10 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-lg flex items-center justify-center">
-              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
-              </svg>
-            </div>
-            <span class="text-xl font-bold text-gray-900">UmrohPro Admin</span>
+<AdminLayout title="Profile" activePage="profile">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Profile Information</span></div>
+      <div class="card-body">
+        <form id="profileForm">
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input type="text" id="name" name="name" value={admin.name} class="form-input" required />
           </div>
-          
-          <div class="flex items-center space-x-4">
-            <a href="/admin/dashboard" class="text-gray-600 hover:text-emerald-600 font-medium transition">Dashboard</a>
-            <a href="/admin/contacts" class="text-gray-600 hover:text-emerald-600 font-medium transition">Contacts</a>
-            <a href="/admin/google-settings" class="text-gray-600 hover:text-emerald-600 font-medium transition">Google Settings</a>
-            <span class="text-gray-700">Hello, <strong>{admin.name}</strong></span>
-            <button id="logoutBtn" class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition">
-              Logout
-            </button>
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input type="email" id="email" name="email" value={admin.email} class="form-input" required />
           </div>
-        </div>
-      </div>
-    </nav>
-    
-    <!-- Main Content -->
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <h1 class="text-3xl font-bold text-gray-900 mb-8">Profile Settings</h1>
-      
-      <div class="grid gap-6">
-        <!-- Profile Information Card -->
-        <div class="bg-white rounded-xl shadow-lg overflow-hidden">
-          <div class="bg-gradient-to-r from-emerald-500 to-emerald-600 px-6 py-4">
-            <h2 class="text-xl font-bold text-white">Profile Information</h2>
+          <div class="form-group">
+            <label class="form-label">Username</label>
+            <input type="text" value={admin.username} class="form-input" disabled style="background:#f8fafc" />
+            <div class="form-hint">Username tidak dapat diubah</div>
           </div>
-          <div class="p-6">
-            <form id="profileForm" class="space-y-4">
-              <div>
-                <label for="name" class="block text-sm font-semibold text-gray-700 mb-2">Full Name</label>
-                <input 
-                  type="text" 
-                  id="name" 
-                  name="name" 
-                  value={admin.name}
-                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
-                  required
-                >
-              </div>
-              
-              <div>
-                <label for="email" class="block text-sm font-semibold text-gray-700 mb-2">Email</label>
-                <input 
-                  type="email" 
-                  id="email" 
-                  name="email" 
-                  value={admin.email}
-                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
-                  required
-                >
-              </div>
-              
-              <div>
-                <label for="username" class="block text-sm font-semibold text-gray-700 mb-2">Username</label>
-                <input 
-                  type="text" 
-                  id="username" 
-                  name="username" 
-                  value={admin.username}
-                  class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100"
-                  disabled
-                  title="Username cannot be changed"
-                >
-                <p class="text-xs text-gray-500 mt-1">Username tidak dapat diubah</p>
-              </div>
-              
-              <div id="profileMessage" class="hidden"></div>
-              
-              <button 
-                type="submit" 
-                class="w-full px-6 py-3 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-lg font-semibold hover:shadow-lg transform hover:-translate-y-0.5 transition duration-200"
-              >
-                Update Profile
-              </button>
-            </form>
-          </div>
-        </div>
-        
-        <!-- Change Password Card -->
-        <div class="bg-white rounded-xl shadow-lg overflow-hidden">
-          <div class="bg-gradient-to-r from-orange-500 to-orange-600 px-6 py-4">
-            <h2 class="text-xl font-bold text-white">Change Password</h2>
-          </div>
-          <div class="p-6">
-            <form id="passwordForm" class="space-y-4">
-              <div>
-                <label for="currentPassword" class="block text-sm font-semibold text-gray-700 mb-2">Current Password</label>
-                <input 
-                  type="password" 
-                  id="currentPassword" 
-                  name="currentPassword" 
-                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                  required
-                  placeholder="Enter current password"
-                >
-              </div>
-              
-              <div>
-                <label for="newPassword" class="block text-sm font-semibold text-gray-700 mb-2">New Password</label>
-                <input 
-                  type="password" 
-                  id="newPassword" 
-                  name="newPassword" 
-                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                  required
-                  placeholder="Enter new password (min. 6 characters)"
-                  minlength="6"
-                >
-              </div>
-              
-              <div>
-                <label for="confirmPassword" class="block text-sm font-semibold text-gray-700 mb-2">Confirm New Password</label>
-                <input 
-                  type="password" 
-                  id="confirmPassword" 
-                  name="confirmPassword" 
-                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                  required
-                  placeholder="Re-enter new password"
-                  minlength="6"
-                >
-              </div>
-              
-              <div id="passwordMessage" class="hidden"></div>
-              
-              <button 
-                type="submit" 
-                class="w-full px-6 py-3 bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-lg font-semibold hover:shadow-lg transform hover:-translate-y-0.5 transition duration-200"
-              >
-                Change Password
-              </button>
-            </form>
-          </div>
-        </div>
+          <div id="profileMessage" class="hidden"></div>
+          <button type="submit" class="btn btn-primary" style="width:100%">Update Profile</button>
+        </form>
       </div>
     </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Change Password</span></div>
+      <div class="card-body">
+        <form id="passwordForm">
+          <div class="form-group">
+            <label class="form-label">Current Password</label>
+            <input type="password" id="currentPassword" name="currentPassword" class="form-input" required placeholder="Enter current password" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">New Password</label>
+            <input type="password" id="newPassword" name="newPassword" class="form-input" required placeholder="Min. 6 characters" minlength="6" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confirm New Password</label>
+            <input type="password" id="confirmPassword" name="confirmPassword" class="form-input" required placeholder="Re-enter new password" minlength="6" />
+          </div>
+          <div id="passwordMessage" class="hidden"></div>
+          <button type="submit" class="btn btn-primary" style="width:100%">Change Password</button>
+        </form>
+      </div>
+    </div>
+
   </div>
-  
+
   <script>
-    // Profile Form Handler
-    const profileForm = document.getElementById('profileForm') as HTMLFormElement;
-    const profileMessage = document.getElementById('profileMessage') as HTMLDivElement;
-    
-    profileForm?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      
-      const submitBtn = profileForm.querySelector('button[type="submit"]') as HTMLButtonElement;
-      const originalText = submitBtn.textContent;
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Updating...';
-      
-      const formData = new FormData(profileForm);
-      const data = Object.fromEntries(formData.entries());
-      
-      try {
-        const response = await fetch('/api/auth/update-profile', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
-        });
-        
-        const result = await response.json();
-        
-        if (response.ok) {
-          profileMessage.className = 'p-4 bg-green-50 border border-green-200 text-green-800 rounded-lg';
-          profileMessage.textContent = result.message || 'Profile updated successfully!';
-          profileMessage.classList.remove('hidden');
-          
-          setTimeout(() => {
-            location.reload();
-          }, 1500);
-        } else {
-          throw new Error(result.error || 'Failed to update profile');
+    async function handleForm(formId: string, msgId: string, url: string, extraValidation?: () => string | null) {
+      const form = document.getElementById(formId) as HTMLFormElement;
+      const msg = document.getElementById(msgId) as HTMLDivElement;
+      form?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (extraValidation) {
+          const err = extraValidation();
+          if (err) { msg.className = 'alert alert-error'; msg.textContent = err; msg.classList.remove('hidden'); return; }
         }
-      } catch (error) {
-        profileMessage.className = 'p-4 bg-red-50 border border-red-200 text-red-800 rounded-lg';
-        profileMessage.textContent = error instanceof Error ? error.message : 'An error occurred';
-        profileMessage.classList.remove('hidden');
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = originalText;
-        
-        setTimeout(() => {
-          profileMessage.classList.add('hidden');
-        }, 5000);
-      }
-    });
-    
-    // Password Form Handler
-    const passwordForm = document.getElementById('passwordForm') as HTMLFormElement;
-    const passwordMessage = document.getElementById('passwordMessage') as HTMLDivElement;
-    
-    passwordForm?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      
-      const submitBtn = passwordForm.querySelector('button[type="submit"]') as HTMLButtonElement;
-      const originalText = submitBtn.textContent;
-      
-      const newPassword = (document.getElementById('newPassword') as HTMLInputElement).value;
-      const confirmPassword = (document.getElementById('confirmPassword') as HTMLInputElement).value;
-      
-      // Validate passwords match
-      if (newPassword !== confirmPassword) {
-        passwordMessage.className = 'p-4 bg-red-50 border border-red-200 text-red-800 rounded-lg';
-        passwordMessage.textContent = 'New passwords do not match!';
-        passwordMessage.classList.remove('hidden');
-        
-        setTimeout(() => {
-          passwordMessage.classList.add('hidden');
-        }, 5000);
-        return;
-      }
-      
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Changing...';
-      
-      const formData = new FormData(passwordForm);
-      const data = Object.fromEntries(formData.entries());
-      
-      try {
-        const response = await fetch('/api/auth/change-password', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
-        });
-        
-        const result = await response.json();
-        
-        if (response.ok) {
-          passwordMessage.className = 'p-4 bg-green-50 border border-green-200 text-green-800 rounded-lg';
-          passwordMessage.textContent = result.message || 'Password changed successfully!';
-          passwordMessage.classList.remove('hidden');
-          
-          passwordForm.reset();
-          
-          setTimeout(() => {
-            passwordMessage.classList.add('hidden');
-          }, 5000);
-        } else {
-          throw new Error(result.error || 'Failed to change password');
+        const btn = form.querySelector('button[type="submit"]') as HTMLButtonElement;
+        const orig = btn.textContent; btn.disabled = true; btn.textContent = 'Saving...';
+        const data = Object.fromEntries(new FormData(form).entries());
+        try {
+          const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+          const res = await r.json();
+          if (r.ok) {
+            msg.className = 'alert alert-success'; msg.textContent = res.message || 'Saved!'; msg.classList.remove('hidden');
+            if (formId === 'passwordForm') form.reset();
+            else setTimeout(() => location.reload(), 1500);
+          } else { throw new Error(res.error || 'Failed'); }
+        } catch (err) {
+          msg.className = 'alert alert-error'; msg.textContent = err instanceof Error ? err.message : 'Error'; msg.classList.remove('hidden');
+        } finally {
+          btn.disabled = false; btn.textContent = orig;
+          setTimeout(() => msg.classList.add('hidden'), 5000);
         }
-      } catch (error) {
-        passwordMessage.className = 'p-4 bg-red-50 border border-red-200 text-red-800 rounded-lg';
-        passwordMessage.textContent = error instanceof Error ? error.message : 'An error occurred';
-        passwordMessage.classList.remove('hidden');
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = originalText;
-        
-        setTimeout(() => {
-          passwordMessage.classList.add('hidden');
-        }, 5000);
-      }
-    });
-    
-    // Logout Handler
-    document.getElementById('logoutBtn')?.addEventListener('click', async () => {
-      await fetch('/api/auth/logout', { method: 'POST' });
-      window.location.href = '/admin/login';
+      });
+    }
+
+    handleForm('profileForm', 'profileMessage', '/api/auth/update-profile');
+    handleForm('passwordForm', 'passwordMessage', '/api/auth/change-password', () => {
+      const np = (document.getElementById('newPassword') as HTMLInputElement).value;
+      const cp = (document.getElementById('confirmPassword') as HTMLInputElement).value;
+      return np !== cp ? 'New passwords do not match!' : null;
     });
   </script>
 </AdminLayout>

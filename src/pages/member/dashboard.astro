@@ -1,0 +1,172 @@
+---
+import MemberLayout from '@/layouts/MemberLayout.astro';
+import { requireMember } from '@/lib/memberAuth';
+import { prisma } from '@/lib/db';
+
+try { requireMember(Astro.cookies); } catch { return Astro.redirect('/member/login'); }
+const { memberId } = requireMember(Astro.cookies);
+
+const member = await prisma.member.findUnique({ where: { id: memberId } });
+const orders = await prisma.order.findMany({ where: { memberId }, orderBy: { createdAt: 'desc' } });
+const openTickets = await prisma.ticket.count({ where: { memberId, status: { not: 'closed' } } });
+
+const activeOrder = orders.find(o => o.status === 'paid');
+const pendingOrder = orders.find(o => o.status === 'pending');
+
+const planLabels: Record<string, string> = { starter: 'Starter', professional: 'Professional', enterprise: 'Enterprise' };
+---
+
+<MemberLayout title="Dashboard" activePage="dashboard" memberName={member?.name}>
+  <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:24px">
+    <div class="stat-card green">
+      <div class="stat-card-label">Status Lisensi</div>
+      <div class="stat-card-value" style="font-size:18px">{activeOrder ? 'Aktif' : 'Belum Aktif'}</div>
+      <div class="stat-card-sub">{activeOrder ? planLabels[activeOrder.plan] : 'Belum ada pembayaran'}</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-card-label">Invoice</div>
+      <div class="stat-card-value">{orders.length}</div>
+      <div class="stat-card-sub">{pendingOrder ? '1 menunggu pembayaran' : 'Semua selesai'}</div>
+    </div>
+    <div class="stat-card amber">
+      <div class="stat-card-label">Tiket Support</div>
+      <div class="stat-card-value">{openTickets}</div>
+      <div class="stat-card-sub">tiket aktif</div>
+    </div>
+  </div>
+
+  {pendingOrder && (
+    <div class="alert alert-warning" style="margin-bottom:20px">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+      <div>
+        <strong>Invoice #{pendingOrder.id} menunggu pembayaran</strong>
+        <div style="font-size:12px;margin-top:2px">Paket {planLabels[pendingOrder.plan]} — Rp {pendingOrder.amount.toLocaleString('id-ID')}</div>
+      </div>
+      <a href="/member/orders" class="btn btn-outline btn-sm" style="margin-left:auto">Lihat Invoice</a>
+    </div>
+  )}
+
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-header">
+      <span class="card-title">License Key Anda</span>
+      <button id="addLicenseBtn" class="btn btn-primary btn-sm">+ Tambah Lisensi</button>
+    </div>
+    <div class="card-body">
+      {activeOrder?.licenseKey ? (
+        <>
+          <div style="background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <code style="font-size:14px;font-weight:700;letter-spacing:1px;color:var(--text)">{activeOrder.licenseKey}</code>
+            <button onclick={`navigator.clipboard.writeText('${activeOrder.licenseKey}');this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',2000)`} class="btn btn-outline btn-xs">Copy</button>
+          </div>
+          <div class="form-hint" style="margin-top:8px">Gunakan key ini saat aktivasi aplikasi di server Anda. <a href="/member/tutorial" style="color:var(--primary)">Lihat tutorial instalasi →</a></div>
+        </>
+      ) : (
+        <div style="text-align:center;padding:20px 0;color:var(--text-muted)">
+          <svg width="40" height="40" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="margin:0 auto 8px;display:block;opacity:0.4"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+          <p style="font-size:13px">Belum ada lisensi aktif. Klik <strong>+ Tambah Lisensi</strong> untuk membeli.</p>
+        </div>
+      )}
+    </div>
+  </div>
+
+  <!-- Modal Tambah Lisensi -->
+  <div id="orderModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100;align-items:center;justify-content:center;padding:16px">
+    <div class="card" style="max-width:420px;width:100%">
+      <div class="card-header">
+        <span class="card-title">Pilih Paket Lisensi</span>
+        <button id="closeOrderModal" style="background:none;border:none;cursor:pointer;font-size:18px;color:var(--text-muted)">✕</button>
+      </div>
+      <div class="card-body">
+        <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px">
+          {[
+            { value: 'starter', label: 'Starter', price: 'Rp 1.500.000', desc: 'Untuk 1 domain' },
+            { value: 'professional', label: 'Professional', price: 'Rp 2.500.000', desc: 'Fitur lengkap' },
+            { value: 'enterprise', label: 'Enterprise', price: 'Rp 5.500.000/tahun', desc: 'Multi domain + support prioritas' },
+          ].map(p => (
+            <label style="display:flex;align-items:center;gap:12px;padding:12px;border:2px solid var(--border);border-radius:8px;cursor:pointer">
+              <input type="radio" name="plan" value={p.value} style="accent-color:var(--primary)" />
+              <div style="flex:1">
+                <div style="font-weight:600">{p.label} — <span style="color:var(--primary)">{p.price}</span></div>
+                <div style="font-size:12px;color:var(--text-muted)">{p.desc}</div>
+              </div>
+            </label>
+          ))}
+        </div>
+        <div id="orderMsg" class="hidden" style="margin-bottom:12px"></div>
+        <button id="submitOrder" class="btn btn-primary" style="width:100%">Buat Invoice</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Quick Links</span></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:8px">
+        <a href="/member/orders" class="btn btn-outline" style="justify-content:flex-start">Invoice & Lisensi</a>
+        <a href="/member/tutorial" class="btn btn-outline" style="justify-content:flex-start">Tutorial Instalasi</a>
+        <a href="/member/support" class="btn btn-outline" style="justify-content:flex-start">Buat Tiket Support</a>
+        <a href="https://demo.umrohpro.com" target="_blank" class="btn btn-outline" style="justify-content:flex-start">Coba Demo</a>
+      </div>
+    </div>
+
+    {activeOrder && (
+      <div class="card">
+        <div class="card-header"><span class="card-title">Download Installer</span></div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:10px">
+          <div>
+            <a href="/api/member/installer/cpanel" class="btn btn-primary" style="width:100%;justify-content:center;margin-bottom:6px">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              install.php (cPanel)
+            </a>
+            <p style="font-size:11px;color:var(--text-muted)">Upload ke root hosting, buka di browser, ikuti wizard</p>
+          </div>
+          <div>
+            <a href="/api/member/installer/vps" class="btn btn-outline" style="width:100%;justify-content:center;margin-bottom:6px">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              install-vps.sh (VPS)
+            </a>
+            <p style="font-size:11px;color:var(--text-muted)">Jalankan via terminal: <code style="background:#f1f5f9;padding:1px 4px;border-radius:3px">bash install-vps.sh</code></p>
+          </div>
+        </div>
+      </div>
+    )}
+    <div class="card">
+      <div class="card-header"><span class="card-title">Info Akun</span></div>
+      <div class="card-body">
+        <table style="width:100%;font-size:13px">
+          <tr><td style="color:var(--text-muted);padding:4px 0">Nama</td><td style="font-weight:600">{member?.name}</td></tr>
+          <tr><td style="color:var(--text-muted);padding:4px 0">Email</td><td>{member?.email}</td></tr>
+          <tr><td style="color:var(--text-muted);padding:4px 0">WhatsApp</td><td>{member?.whatsapp}</td></tr>
+          <tr><td style="color:var(--text-muted);padding:4px 0">Member sejak</td><td>{new Date(member!.createdAt).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</MemberLayout>
+
+<script>
+  const modal = document.getElementById('orderModal')!;
+  document.getElementById('addLicenseBtn')?.addEventListener('click', () => modal.style.display = 'flex');
+  document.getElementById('closeOrderModal')?.addEventListener('click', () => modal.style.display = 'none');
+
+  document.getElementById('submitOrder')?.addEventListener('click', async () => {
+    const plan = (document.querySelector('input[name="plan"]:checked') as HTMLInputElement)?.value;
+    const msg = document.getElementById('orderMsg')!;
+    const btn = document.getElementById('submitOrder') as HTMLButtonElement;
+
+    if (!plan) { msg.className = 'alert alert-error'; msg.textContent = 'Pilih paket terlebih dahulu'; msg.classList.remove('hidden'); return; }
+
+    const orig = btn.textContent; btn.disabled = true; btn.textContent = 'Memproses...';
+    try {
+      const r = await fetch('/api/member/create-order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan }) });
+      const res = await r.json();
+      if (r.ok) {
+        msg.className = 'alert alert-success'; msg.textContent = 'Invoice berhasil dibuat!'; msg.classList.remove('hidden');
+        setTimeout(() => window.location.href = '/member/orders', 1200);
+      } else {
+        msg.className = 'alert alert-error'; msg.textContent = res.error || 'Gagal membuat invoice'; msg.classList.remove('hidden');
+        btn.disabled = false; btn.textContent = orig;
+      }
+    } catch { btn.disabled = false; btn.textContent = orig; }
+  });
+</script>

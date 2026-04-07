@@ -20,6 +20,7 @@ const ogImageURL = new URL(ogImage, Astro.site || 'http://localhost:4321');
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="sitemap" href="/sitemap.xml" />
   
   <!-- Primary Meta Tags -->
   <title>{title}</title>
@@ -93,6 +94,7 @@ const ogImageURL = new URL(ogImage, Astro.site || 'http://localhost:4321');
       }
     }
   </script>
+  <slot name="head" />
 </head>
 <body class="antialiased bg-gray-50">
   <slot />

@@ -1,0 +1,66 @@
+---
+import { getMemberSession } from '@/lib/memberAuth';
+if (getMemberSession(Astro.cookies)) return Astro.redirect('/member/dashboard');
+---
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login Member — UmrohPro</title>
+  <link rel="stylesheet" href="/admin.css" />
+  <style>
+    body { background:var(--sidebar-bg);display:flex;align-items:center;justify-content:center;min-height:100vh;padding:16px; }
+    .box { width:100%;max-width:400px; }
+    .logo { text-align:center;margin-bottom:24px; }
+    .logo-icon { width:48px;height:48px;background:var(--primary);border-radius:10px;display:inline-flex;align-items:center;justify-content:center;margin-bottom:10px; }
+    .logo-icon svg { width:26px;height:26px;color:#fff; }
+    .logo h1 { font-size:20px;font-weight:800;color:#fff;margin-bottom:2px; }
+    .logo p { font-size:12px;color:var(--sidebar-text); }
+  </style>
+</head>
+<body>
+<div class="box">
+  <div class="logo">
+    <div class="logo-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg></div>
+    <h1>Member Login</h1>
+    <p>Belum punya akun? <a href="/member/register" style="color:var(--primary)">Daftar di sini</a></p>
+  </div>
+  <div class="card">
+    <div class="card-body">
+      <form id="loginForm">
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" name="email" required autofocus class="form-input" placeholder="email@contoh.com" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input type="password" name="password" required class="form-input" placeholder="Password Anda" />
+        </div>
+        <div id="msg" class="hidden" style="margin-bottom:12px"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:10px">Login</button>
+      </form>
+    </div>
+  </div>
+  <div style="text-align:center;margin-top:12px">
+    <a href="/" style="font-size:12px;color:var(--sidebar-text);text-decoration:none">← Kembali ke Beranda</a>
+  </div>
+</div>
+<script>
+  document.getElementById('loginForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.target as HTMLFormElement;
+    const btn = form.querySelector('button') as HTMLButtonElement;
+    const msg = document.getElementById('msg')!;
+    const orig = btn.textContent; btn.disabled = true; btn.textContent = 'Memproses...';
+    const data = Object.fromEntries(new FormData(form).entries());
+    try {
+      const r = await fetch('/api/member/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+      const res = await r.json();
+      if (r.ok) { window.location.href = res.redirect; }
+      else { msg.className = 'alert alert-error'; msg.textContent = res.error; msg.classList.remove('hidden'); btn.disabled = false; btn.textContent = orig; }
+    } catch { btn.disabled = false; btn.textContent = orig; }
+  });
+</script>
+</body>
+</html>

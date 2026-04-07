@@ -1,0 +1,241 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { requireAuth } from '@/lib/auth';
+import { prisma } from '@/lib/db';
+import fs from 'fs';
+import path from 'path';
+
+try { requireAuth(Astro.cookies); } catch { return Astro.redirect('/admin/login'); }
+
+const uploadDir = '/www/wwwroot/umrohpro.com/uploads/versions';
+if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = form.get('_action') as string;
+
+  if (action === 'create') {
+    const version = form.get('version') as string;
+    const changelog = form.get('changelog') as string;
+    const stable = form.get('stable') === 'on';
+    const zipFile = form.get('zip') as File | null;
+
+    let zipPath: string | null = null;
+    if (zipFile && zipFile.size > 0) {
+      const filename = `umrohpro-${version}.zip`;
+      zipPath = path.join(uploadDir, filename);
+      const buffer = Buffer.from(await zipFile.arrayBuffer());
+      fs.writeFileSync(zipPath, buffer);
+    }
+
+    await prisma.appVersion.create({ data: { version, changelog, stable, zipPath } });
+    await prisma.pendingRelease.updateMany({ data: { dismissed: true } });
+  } else if (action === 'dismiss') {
+    await prisma.pendingRelease.updateMany({ data: { dismissed: true } });
+  } else if (action === 'toggle_stable') {
+    const v = await prisma.appVersion.findUnique({ where: { id: Number(form.get('id')) } });
+    if (v) await prisma.appVersion.update({ where: { id: v.id }, data: { stable: !v.stable } });
+  } else if (action === 'delete') {
+    const v = await prisma.appVersion.findUnique({ where: { id: Number(form.get('id')) } });
+    if (v?.zipPath && fs.existsSync(v.zipPath)) fs.unlinkSync(v.zipPath);
+    await prisma.appVersion.delete({ where: { id: Number(form.get('id')) } });
+  }
+  return Astro.redirect('/admin/versions');
+}
+
+const versions = await prisma.appVersion.findMany({ orderBy: { createdAt: 'desc' } });
+const latest = versions.find(v => v.stable);
+const pending = await prisma.pendingRelease.findFirst({ where: { dismissed: false }, orderBy: { createdAt: 'desc' } });
+---
+
+<AdminLayout title="App Versions" activePage="versions">
+
+  {pending && (
+    <div class="alert alert-info" style="margin-bottom:20px;align-items:flex-start">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style="flex-shrink:0;margin-top:2px"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <div style="flex:1">
+        <div style="font-weight:700;margin-bottom:4px">
+          Ada commit baru dari GitHub — <code style="font-size:11px;background:#dbeafe;padding:1px 5px;border-radius:3px">{pending.commitSha}</code> oleh <strong>{pending.pusher}</strong>
+        </div>
+        <pre style="font-size:11px;color:#374151;white-space:pre-wrap;font-family:inherit;margin:4px 0 10px">{pending.commitMessages}</pre>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button id="createReleaseBtn"
+            data-sha={pending.commitSha}
+            class="btn btn-primary btn-sm">
+            Buat Release dari Commit Ini
+          </button>
+          <form method="POST" style="display:inline">
+            <input type="hidden" name="_action" value="dismiss" />
+            <button type="submit" class="btn btn-outline btn-sm">Abaikan</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  )}
+
+  <!-- Release form modal (hidden by default) -->
+  <div id="releaseModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100;align-items:center;justify-content:center;padding:16px">
+    <div class="card" style="max-width:480px;width:100%">
+      <div class="card-header">
+        <span class="card-title">Buat Release Baru</span>
+        <button id="closeModal" style="background:none;border:none;cursor:pointer;font-size:18px;color:var(--text-muted)">✕</button>
+      </div>
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label">Nomor Versi *</label>
+          <input type="text" id="releaseVersion" class="form-input" placeholder="contoh: 1.0.1" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Changelog *</label>
+          <textarea id="releaseChangelog" rows="6" class="form-textarea" placeholder="- Fix bug login&#10;- Tambah fitur export"></textarea>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+          <input type="checkbox" id="releaseStable" style="width:16px;height:16px;accent-color:var(--primary)" />
+          <label for="releaseStable" style="font-size:13px;font-weight:500;cursor:pointer">Tandai sebagai stable (user dapat notifikasi)</label>
+        </div>
+        <div id="releaseMsg" class="hidden" style="margin-bottom:12px"></div>
+        <button id="submitRelease" class="btn btn-primary" style="width:100%">Download dari GitHub & Buat Release</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:360px 1fr;gap:20px;align-items:start">
+
+    <!-- Upload Form -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Rilis Versi Baru</span></div>
+      <div class="card-body">
+        <form method="POST" enctype="multipart/form-data">
+          <input type="hidden" name="_action" value="create" />
+          <div class="form-group">
+            <label class="form-label">Nomor Versi *</label>
+            <input type="text" name="version" required class="form-input" placeholder="contoh: 1.0.1" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Changelog *</label>
+            <textarea name="changelog" rows="6" required class="form-textarea" placeholder="- Fix bug login&#10;- Tambah fitur export&#10;- Perbaikan performa"></textarea>
+            <div class="form-hint">Tulis satu perubahan per baris, awali dengan -</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">File ZIP Update</label>
+            <input type="file" name="zip" accept=".zip" class="form-input" style="padding:6px" />
+            <div class="form-hint">Upload ZIP berisi file yang diupdate saja (bukan full project)</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+            <input type="checkbox" name="stable" id="stable" style="width:16px;height:16px;accent-color:var(--primary)" />
+            <label for="stable" style="font-size:13px;font-weight:500;cursor:pointer">Tandai sebagai versi stable (user akan dapat notifikasi)</label>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%">Rilis Versi</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Version List -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Semua Versi ({versions.length})</span>
+        {latest && (
+          <span class="badge badge-green">Latest stable: v{latest.version}</span>
+        )}
+      </div>
+      <div class="table-wrap">
+        {versions.length === 0 ? (
+          <div class="empty-state">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/></svg>
+            <h3>Belum ada versi</h3>
+            <p>Upload versi pertama untuk mulai distribusi update</p>
+          </div>
+        ) : (
+          <table>
+            <thead>
+              <tr><th>Versi</th><th>Status</th><th>ZIP</th><th>Changelog</th><th>Tanggal</th><th>Aksi</th></tr>
+            </thead>
+            <tbody>
+              {versions.map(v => (
+                <tr>
+                  <td style="font-weight:700;font-size:15px">v{v.version}</td>
+                  <td>
+                    <span class={`badge ${v.stable ? 'badge-green' : 'badge-gray'}`}>
+                      {v.stable ? 'Stable' : 'Draft'}
+                    </span>
+                  </td>
+                  <td>
+                    {v.zipPath ? (
+                      <span class="badge badge-blue">ZIP ready</span>
+                    ) : (
+                      <span class="badge badge-gray">No ZIP</span>
+                    )}
+                  </td>
+                  <td style="max-width:300px">
+                    <pre style="font-size:11px;color:var(--text-muted);white-space:pre-wrap;font-family:inherit;margin:0">{v.changelog.substring(0, 120)}{v.changelog.length > 120 ? '...' : ''}</pre>
+                  </td>
+                  <td class="td-muted">{new Date(v.createdAt).toLocaleDateString('id-ID', {day:'numeric',month:'short',year:'numeric'})}</td>
+                  <td>
+                    <div style="display:flex;gap:6px">
+                      <form method="POST" style="display:inline">
+                        <input type="hidden" name="_action" value="toggle_stable" />
+                        <input type="hidden" name="id" value={v.id} />
+                        <button type="submit" class="btn btn-outline btn-xs">{v.stable ? 'Unstable' : 'Set Stable'}</button>
+                      </form>
+                      <form method="POST" style="display:inline" onsubmit="return confirm('Hapus versi ini?')">
+                        <input type="hidden" name="_action" value="delete" />
+                        <input type="hidden" name="id" value={v.id} />
+                        <button type="submit" class="btn btn-danger btn-xs">Hapus</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+
+  </div>
+</AdminLayout>
+
+<script>
+  const modal = document.getElementById('releaseModal')!;
+  const btn = document.getElementById('createReleaseBtn');
+  let commitSha = '';
+
+  btn?.addEventListener('click', () => {
+    commitSha = btn.dataset.sha || '';
+    // Pre-fill changelog from commit messages
+    const pre = btn.closest('.alert')?.querySelector('pre');
+    const changelog = document.getElementById('releaseChangelog') as HTMLTextAreaElement;
+    if (pre && changelog) changelog.value = pre.textContent || '';
+    modal.style.display = 'flex';
+  });
+
+  document.getElementById('closeModal')?.addEventListener('click', () => modal.style.display = 'none');
+
+  document.getElementById('submitRelease')?.addEventListener('click', async () => {
+    const version = (document.getElementById('releaseVersion') as HTMLInputElement).value.trim();
+    const changelog = (document.getElementById('releaseChangelog') as HTMLTextAreaElement).value.trim();
+    const stable = (document.getElementById('releaseStable') as HTMLInputElement).checked;
+    const msg = document.getElementById('releaseMsg')!;
+
+    if (!version || !changelog) { msg.className = 'alert alert-error'; msg.textContent = 'Versi dan changelog wajib diisi'; msg.classList.remove('hidden'); return; }
+
+    const submitBtn = document.getElementById('submitRelease') as HTMLButtonElement;
+    const orig = submitBtn.textContent; submitBtn.disabled = true; submitBtn.textContent = 'Mendownload dari GitHub...';
+
+    try {
+      const r = await fetch('/api/create-release', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ version, changelog, stable, commitSha }),
+      });
+      const res = await r.json();
+      if (r.ok) {
+        msg.className = 'alert alert-success'; msg.textContent = res.message; msg.classList.remove('hidden');
+        setTimeout(() => location.reload(), 1500);
+      } else { throw new Error(res.error); }
+    } catch (e) {
+      msg.className = 'alert alert-error'; msg.textContent = e instanceof Error ? e.message : 'Error'; msg.classList.remove('hidden');
+      submitBtn.disabled = false; submitBtn.textContent = orig;
+    }
+  });
+</script>

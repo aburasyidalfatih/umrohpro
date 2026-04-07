@@ -1,0 +1,110 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { requireAuth } from '@/lib/auth';
+import { prisma } from '@/lib/db';
+
+try { requireAuth(Astro.cookies); } catch { return Astro.redirect('/admin/login'); }
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = form.get('_action') as string;
+  const orderId = Number(form.get('id'));
+
+  if (action === 'confirm') {
+    const order = await prisma.order.findUnique({ where: { id: orderId }, include: { member: true } });
+    if (order) {
+      // Generate license key
+      const { default: crypto } = await import('crypto');
+      const seg = () => crypto.randomBytes(4).toString('hex').toUpperCase();
+      const key = `UMP-${seg()}-${seg()}-${seg()}`;
+
+      // Create license
+      await prisma.license.create({
+        data: {
+          key,
+          plan: order.plan,
+          buyerName: order.member.name,
+          buyerEmail: order.member.email,
+          status: 'inactive',
+        },
+      });
+
+      await prisma.order.update({
+        where: { id: orderId },
+        data: { status: 'paid', licenseKey: key, paidAt: new Date() },
+      });
+    }
+  } else if (action === 'cancel') {
+    await prisma.order.update({ where: { id: orderId }, data: { status: 'cancelled' } });
+  }
+  return Astro.redirect('/admin/orders');
+}
+
+const orders = await prisma.order.findMany({
+  include: { member: true },
+  orderBy: { createdAt: 'desc' },
+});
+
+const stats = {
+  total: orders.length,
+  pending: orders.filter(o => o.status === 'pending').length,
+  paid: orders.filter(o => o.status === 'paid').length,
+  revenue: orders.filter(o => o.status === 'paid').reduce((s, o) => s + o.amount, 0),
+};
+---
+
+<AdminLayout title="Orders" activePage="orders">
+  <div class="stat-grid mb-20">
+    <div class="stat-card blue"><div class="stat-card-label">Total Orders</div><div class="stat-card-value">{stats.total}</div></div>
+    <div class="stat-card amber"><div class="stat-card-label">Pending</div><div class="stat-card-value">{stats.pending}</div></div>
+    <div class="stat-card green"><div class="stat-card-label">Paid</div><div class="stat-card-value">{stats.paid}</div></div>
+    <div class="stat-card purple"><div class="stat-card-label">Revenue</div><div class="stat-card-value" style="font-size:18px">Rp {stats.revenue.toLocaleString('id-ID')}</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">Semua Orders</span></div>
+    <div class="table-wrap">
+      {orders.length === 0 ? (
+        <div class="empty-state"><h3>Belum ada order</h3></div>
+      ) : (
+        <table>
+          <thead><tr><th>#</th><th>Member</th><th>Paket</th><th>Harga</th><th>Status</th><th>Bukti</th><th>License Key</th><th>Tanggal</th><th>Aksi</th></tr></thead>
+          <tbody>
+            {orders.map(o => (
+              <tr>
+                <td class="td-muted">#{o.id}</td>
+                <td>
+                  <div style="font-weight:600">{o.member.name}</div>
+                  <div class="td-muted" style="font-size:11px">{o.member.email}</div>
+                  <div class="td-muted" style="font-size:11px">{o.member.whatsapp}</div>
+                </td>
+                <td><span class={`badge ${o.plan === 'enterprise' ? 'badge-amber' : o.plan === 'professional' ? 'badge-purple' : 'badge-blue'}`}>{o.plan}</span></td>
+                <td style="font-weight:600">Rp {o.amount.toLocaleString('id-ID')}</td>
+                <td><span class={`badge ${o.status === 'paid' ? 'badge-green' : o.status === 'cancelled' ? 'badge-red' : 'badge-amber'}`}>{o.status}</span></td>
+                <td>{o.proofPath ? <span class="badge badge-green">Ada</span> : <span class="badge badge-gray">Belum</span>}</td>
+                <td class="td-mono" style="font-size:11px">{o.licenseKey || '—'}</td>
+                <td class="td-muted">{new Date(o.createdAt).toLocaleDateString('id-ID',{day:'numeric',month:'short'})}</td>
+                <td>
+                  {o.status === 'pending' && (
+                    <div style="display:flex;gap:6px">
+                      <form method="POST" style="display:inline">
+                        <input type="hidden" name="_action" value="confirm" />
+                        <input type="hidden" name="id" value={o.id} />
+                        <button type="submit" onclick="return confirm('Konfirmasi pembayaran & generate license key?')" class="btn btn-primary btn-xs">Konfirmasi</button>
+                      </form>
+                      <form method="POST" style="display:inline">
+                        <input type="hidden" name="_action" value="cancel" />
+                        <input type="hidden" name="id" value={o.id} />
+                        <button type="submit" class="btn btn-danger btn-xs">Batal</button>
+                      </form>
+                    </div>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  </div>
+</AdminLayout>

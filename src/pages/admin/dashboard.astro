@@ -3,234 +3,123 @@ import AdminLayout from '@/layouts/AdminLayout.astro';
 import { requireAuth } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 
-try {
-  requireAuth(Astro.cookies);
-} catch (error) {
-  return Astro.redirect('/admin/login');
-}
+try { requireAuth(Astro.cookies); } catch { return Astro.redirect('/admin/login'); }
 
-const admin = await prisma.admin.findFirst({
-  where: { id: requireAuth(Astro.cookies).adminId }
-});
-
-const [
-  totalContacts,
-  newContacts,
-  contactedContacts,
-  convertedContacts
-] = await Promise.all([
+const [totalContacts, newContacts, convertedContacts, totalArticles, totalLicenses, activeLicenses] = await Promise.all([
   prisma.contact.count(),
   prisma.contact.count({ where: { status: 'new' } }),
-  prisma.contact.count({ where: { status: 'contacted' } }),
-  prisma.contact.count({ where: { status: 'converted' } })
+  prisma.contact.count({ where: { status: 'converted' } }),
+  prisma.article.count({ where: { published: true } }),
+  prisma.license.count(),
+  prisma.license.count({ where: { status: 'active' } }),
 ]);
 
-const recentContacts = await prisma.contact.findMany({
-  orderBy: { createdAt: 'desc' },
-  take: 5
-});
+const recentContacts = await prisma.contact.findMany({ orderBy: { createdAt: 'desc' }, take: 6 });
+const recentLicenses = await prisma.license.findMany({ orderBy: { createdAt: 'desc' }, take: 5 });
 ---
 
-<AdminLayout title="Dashboard">
-  <div class="min-h-screen bg-gray-100">
-    <!-- Header -->
-    <nav class="bg-white shadow-sm">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between items-center h-16">
-          <div class="flex items-center space-x-3">
-            <div class="w-10 h-10 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-lg flex items-center justify-center">
-              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
-              </svg>
-            </div>
-            <span class="text-xl font-bold text-gray-900">UmrohPro Admin</span>
-          </div>
-          
-          <div class="flex items-center space-x-4">
-            <a href="/admin/contacts" class="text-gray-600 hover:text-emerald-600 font-medium transition">Contacts</a>
-            <a href="/admin/google-settings" class="text-gray-600 hover:text-emerald-600 font-medium transition">Google Settings</a>
-            <a href="/admin/profile" class="text-gray-600 hover:text-emerald-600 font-medium transition">Profile</a>
-            <span class="text-gray-700">Hello, <strong>{admin?.name}</strong></span>
-            <button id="logoutBtn" class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition">
-              Logout
-            </button>
-          </div>
-        </div>
-      </div>
-    </nav>
-    
-    <!-- Main Content -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <h1 class="text-3xl font-bold text-gray-900 mb-8">Dashboard</h1>
-      
-      <!-- Stats Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <div class="bg-white rounded-xl shadow p-6">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-gray-500 text-sm font-medium">Total Contacts</p>
-              <p class="text-3xl font-bold text-gray-900 mt-2">{totalContacts}</p>
-            </div>
-            <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-              <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
-              </svg>
-            </div>
-          </div>
-        </div>
-        
-        <div class="bg-white rounded-xl shadow p-6">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-gray-500 text-sm font-medium">New Contacts</p>
-              <p class="text-3xl font-bold text-gray-900 mt-2">{newContacts}</p>
-            </div>
-            <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
-              <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-              </svg>
-            </div>
-          </div>
-        </div>
-        
-        <div class="bg-white rounded-xl shadow p-6">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-gray-500 text-sm font-medium">Contacted</p>
-              <p class="text-3xl font-bold text-gray-900 mt-2">{contactedContacts}</p>
-            </div>
-            <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
-              <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
-              </svg>
-            </div>
-          </div>
-        </div>
-        
-        <div class="bg-white rounded-xl shadow p-6">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-gray-500 text-sm font-medium">Converted</p>
-              <p class="text-3xl font-bold text-gray-900 mt-2">{convertedContacts}</p>
-            </div>
-            <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-              <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-              </svg>
-            </div>
-          </div>
-        </div>
-      </div>
-      
-      <!-- Quick Actions -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-        <a href="/admin/contacts" class="block bg-white rounded-xl shadow p-6 hover:shadow-lg transition">
-          <div class="flex items-center justify-between">
-            <div>
-              <h3 class="text-lg font-bold text-gray-900 mb-2">Kelola Contacts</h3>
-              <p class="text-gray-600">Lihat dan kelola semua contact masuk</p>
-            </div>
-            <svg class="w-8 h-8 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-            </svg>
-          </div>
-        </a>
-        
-        <a href="/" target="_blank" class="block bg-white rounded-xl shadow p-6 hover:shadow-lg transition">
-          <div class="flex items-center justify-between">
-            <div>
-              <h3 class="text-lg font-bold text-gray-900 mb-2">Lihat Landing Page</h3>
-              <p class="text-gray-600">Buka halaman website publik</p>
-            </div>
-            <svg class="w-8 h-8 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
-            </svg>
-          </div>
-        </a>
-      </div>
-      
-      <!-- Recent Contacts -->
-      <div class="bg-white rounded-xl shadow">
-        <div class="px-6 py-4 border-b border-gray-200">
-          <h2 class="text-xl font-bold text-gray-900">Recent Contacts</h2>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="min-w-full divide-y divide-gray-200">
-            <thead class="bg-gray-50">
-              <tr>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Phone</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Travel/Perusahaan</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
-              </tr>
-            </thead>
-            <tbody class="bg-white divide-y divide-gray-200">
-              {recentContacts.map(contact => (
-                <tr>
-                  <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{contact.name}</td>
-                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{contact.email}</td>
-                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{contact.phone}</td>
-                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {contact.company ? (
-                      <span class="font-medium text-gray-900">{contact.company}</span>
-                    ) : (
-                      <span class="text-gray-400 italic">-</span>
-                    )}
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <span class={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                      contact.status === 'new' ? 'bg-yellow-100 text-yellow-800' :
-                      contact.status === 'contacted' ? 'bg-blue-100 text-blue-800' :
-                      contact.status === 'converted' ? 'bg-green-100 text-green-800' :
-                      'bg-gray-100 text-gray-800'
-                    }`}>
-                      {contact.status}
-                    </span>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {new Date(contact.createdAt).toLocaleDateString('id-ID')}
-                  </td>
-                </tr>
-              ))}
-              {recentContacts.length === 0 && (
-                <tr>
-                  <td colspan="6" class="px-6 py-8 text-center text-gray-500">
-                    Belum ada contact masuk
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        {recentContacts.length > 0 && (
-          <div class="px-6 py-4 border-t border-gray-200">
-            <a href="/admin/contacts" class="text-emerald-600 hover:text-emerald-700 font-medium">
-              Lihat semua contacts →
-            </a>
-          </div>
-        )}
-      </div>
+<AdminLayout title="Dashboard" activePage="dashboard">
+  <!-- Stats -->
+  <div class="stat-grid mb-24">
+    <div class="stat-card green">
+      <div class="stat-card-label">Total Contacts</div>
+      <div class="stat-card-value">{totalContacts}</div>
+      <div class="stat-card-sub">{newContacts} new</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-card-label">Converted</div>
+      <div class="stat-card-value">{convertedContacts}</div>
+      <div class="stat-card-sub">dari {totalContacts} leads</div>
+    </div>
+    <div class="stat-card purple">
+      <div class="stat-card-label">Artikel Publik</div>
+      <div class="stat-card-value">{totalArticles}</div>
+      <div class="stat-card-sub">published</div>
+    </div>
+    <div class="stat-card amber">
+      <div class="stat-card-label">Lisensi Aktif</div>
+      <div class="stat-card-value">{activeLicenses}</div>
+      <div class="stat-card-sub">dari {totalLicenses} total</div>
     </div>
   </div>
-</AdminLayout>
 
-<script>
-  const logoutBtn = document.getElementById('logoutBtn');
-  
-  logoutBtn?.addEventListener('click', async () => {
-    try {
-      const response = await fetch('/api/auth/logout', {
-        method: 'POST'
-      });
-      
-      if (response.ok) {
-        window.location.href = '/admin/login';
-      }
-    } catch (error) {
-      console.error('Logout error:', error);
-      alert('Gagal logout. Silakan coba lagi.');
-    }
-  });
-</script>
+  <div class="grid-2">
+
+    <!-- Recent Contacts -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Recent Contacts</span>
+        <a href="/admin/contacts" class="btn btn-outline btn-xs">View All</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Status</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {recentContacts.map(c => (
+              <tr>
+                <td>
+                  <div style="font-weight:600">{c.name}</div>
+                  <div class="td-muted" style="font-size:11px">{c.email}</div>
+                </td>
+                <td>
+                  <span class={`badge ${c.status === 'new' ? 'badge-blue' : c.status === 'converted' ? 'badge-green' : c.status === 'contacted' ? 'badge-amber' : 'badge-gray'}`}>
+                    {c.status}
+                  </span>
+                </td>
+                <td class="td-muted">{new Date(c.createdAt).toLocaleDateString('id-ID', {day:'numeric',month:'short'})}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Recent Licenses -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Recent Licenses</span>
+        <a href="/admin/licenses" class="btn btn-outline btn-xs">View All</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Buyer</th>
+              <th>Plan</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {recentLicenses.length === 0 ? (
+              <tr><td colspan="3" style="text-align:center;padding:24px;color:#94a3b8">No licenses yet</td></tr>
+            ) : recentLicenses.map(l => (
+              <tr>
+                <td>
+                  <div style="font-weight:600">{l.buyerName || '—'}</div>
+                  <div class="td-mono td-muted">{l.key.substring(0,16)}…</div>
+                </td>
+                <td>
+                  <span class={`badge ${l.plan === 'enterprise' ? 'badge-amber' : l.plan === 'professional' ? 'badge-purple' : 'badge-blue'}`}>
+                    {l.plan}
+                  </span>
+                </td>
+                <td>
+                  <span class={`badge ${l.status === 'active' ? 'badge-green' : l.status === 'revoked' ? 'badge-red' : 'badge-gray'}`}>
+                    {l.status}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</AdminLayout>

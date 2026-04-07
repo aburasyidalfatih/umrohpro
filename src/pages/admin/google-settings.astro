@@ -23,286 +23,130 @@ const currentPort = new URL(Astro.request.url).port || '4321';
 const defaultRedirectUri = `http://localhost:${currentPort}/api/google/callback`;
 ---
 
-<AdminLayout title="Google Contacts Settings">
-  <div class="min-h-screen bg-gray-100">
-    <!-- Header -->
-    <nav class="bg-white shadow-sm">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between items-center h-16">
-          <div class="flex items-center space-x-3">
-            <div class="w-10 h-10 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-lg flex items-center justify-center">
-              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
-              </svg>
-            </div>
-            <span class="text-xl font-bold text-gray-900">UmrohPro Admin</span>
-          </div>
-          
-          <div class="flex items-center space-x-4">
-            <a href="/admin/dashboard" class="text-gray-600 hover:text-emerald-600 font-medium transition">Dashboard</a>
-            <a href="/admin/contacts" class="text-gray-600 hover:text-emerald-600 font-medium transition">Contacts</a>
-            <a href="/admin/profile" class="text-gray-600 hover:text-emerald-600 font-medium transition">Profile</a>
-            <span class="text-gray-700">Hello, <strong>{admin?.name}</strong></span>
-            <button id="logoutBtn" class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition">
-              Logout
-            </button>
-          </div>
-        </div>
-      </div>
-    </nav>
-    
-    <!-- Main Content -->
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div class="flex justify-between items-center mb-8">
-        <div>
-          <h1 class="text-3xl font-bold text-gray-900">Google Contacts Settings</h1>
-          <p class="text-gray-600 mt-1">Configure Google OAuth credentials untuk sync contacts</p>
-        </div>
-        <a href="/admin/contacts" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
-          ← Back to Contacts
-        </a>
-      </div>
+<AdminLayout title="Google Settings" activePage="google">
 
       <!-- Status Card -->
-      <div class="bg-white rounded-xl shadow-lg overflow-hidden mb-6">
-        <div class={`px-6 py-4 ${googleSettings?.isConfigured ? 'bg-green-50 border-l-4 border-green-500' : 'bg-yellow-50 border-l-4 border-yellow-500'}`}>
-          <div class="flex items-center">
-            <svg class={`w-6 h-6 mr-3 ${googleSettings?.isConfigured ? 'text-green-600' : 'text-yellow-600'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              {googleSettings?.isConfigured ? (
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-              ) : (
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
-              )}
-            </svg>
-            <div>
-              <h3 class={`font-bold ${googleSettings?.isConfigured ? 'text-green-900' : 'text-yellow-900'}`}>
-                {googleSettings?.isConfigured ? 'Google OAuth Configured' : 'Google OAuth Not Configured'}
-              </h3>
-              <p class={`text-sm ${googleSettings?.isConfigured ? 'text-green-700' : 'text-yellow-700'}`}>
-                {googleSettings?.isConfigured 
-                  ? 'Google Contacts sync is ready to use' 
-                  : 'Please configure Google OAuth credentials below to enable Google Contacts sync'}
-              </p>
-            </div>
+      <div class={`alert ${googleSettings?.isConfigured ? 'alert-success' : 'alert-warning'}`} style="margin-bottom:20px">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          {googleSettings?.isConfigured ? (
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          ) : (
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+          )}
+        </svg>
+        <div>
+          <strong>{googleSettings?.isConfigured ? 'Google OAuth Configured' : 'Google OAuth Not Configured'}</strong>
+          <div style="font-size:12px;margin-top:2px">
+            {googleSettings?.isConfigured ? 'Google Contacts sync is ready to use' : 'Configure Google OAuth credentials below to enable sync'}
           </div>
         </div>
       </div>
 
-      <!-- Setup Instructions -->
-      <div class="bg-blue-50 border border-blue-200 rounded-xl p-6 mb-6">
-        <h3 class="font-bold text-blue-900 mb-3 flex items-center">
-          <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-          </svg>
-          Setup Instructions
-        </h3>
-        <ol class="list-decimal list-inside space-y-2 text-sm text-blue-900">
-          <li>Buka <a href="https://console.cloud.google.com/" target="_blank" class="text-blue-600 underline">Google Cloud Console</a></li>
-          <li>Create new project atau pilih existing project</li>
-          <li>Enable <strong>Google People API</strong> di APIs & Services</li>
-          <li>Create <strong>OAuth 2.0 Client ID</strong> credentials (Web application)</li>
-          <li>Add authorized redirect URI: <code class="bg-blue-100 px-2 py-1 rounded">{defaultRedirectUri}</code></li>
-          <li>Copy Client ID dan Client Secret, paste di form di bawah</li>
+      <div class="alert alert-info" style="margin-bottom:20px">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <ol style="margin:0;padding-left:16px;font-size:12px">
+          <li>Buka <a href="https://console.cloud.google.com/" target="_blank" style="color:var(--primary)">Google Cloud Console</a></li>
+          <li>Enable <strong>Google People API</strong></li>
+          <li>Create OAuth 2.0 Client ID (Web application)</li>
+          <li>Add redirect URI: <code style="background:#e0f2fe;padding:1px 4px;border-radius:3px">{defaultRedirectUri}</code></li>
+          <li>Copy Client ID & Secret ke form di bawah</li>
         </ol>
-        <p class="mt-3 text-xs text-blue-700">
-          📚 Baca dokumentasi lengkap: <code class="bg-blue-100 px-2 py-1 rounded">GOOGLE_SYNC_SETUP.md</code>
-        </p>
       </div>
 
-      <!-- Configuration Form -->
-      <div class="bg-white rounded-xl shadow-lg overflow-hidden">
-        <div class="bg-gradient-to-r from-blue-500 to-blue-600 px-6 py-4">
-          <h2 class="text-xl font-bold text-white">Google OAuth Credentials</h2>
-        </div>
-        <div class="p-6">
-          <form id="settingsForm" class="space-y-6">
-            <div>
-              <label for="clientId" class="block text-sm font-semibold text-gray-700 mb-2">
-                Google Client ID *
-              </label>
-              <input 
-                type="text" 
-                id="clientId" 
-                name="clientId" 
-                value={googleSettings?.clientId || ''}
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono text-sm"
-                placeholder="123456789012-abcdefghijklmnop.apps.googleusercontent.com"
-                required
-              >
-              <p class="text-xs text-gray-500 mt-1">Dari Google Cloud Console → Credentials → OAuth 2.0 Client IDs</p>
+      <div class="card" style="width:100%">
+        <div class="card-header"><span class="card-title">Google OAuth Credentials</span></div>
+        <div class="card-body">
+          <form id="settingsForm">
+            <div class="form-group">
+              <label class="form-label">Google Client ID *</label>
+              <input type="text" id="clientId" name="clientId" value={googleSettings?.clientId || ''} class="form-input" style="font-family:monospace;font-size:12px" placeholder="123456789012-abcdefghijklmnop.apps.googleusercontent.com" required />
+              <div class="form-hint">Dari Google Cloud Console → Credentials → OAuth 2.0 Client IDs</div>
             </div>
-            
-            <div>
-              <label for="clientSecret" class="block text-sm font-semibold text-gray-700 mb-2">
-                Google Client Secret *
-              </label>
-              <input 
-                type="password" 
-                id="clientSecret" 
-                name="clientSecret" 
-                value={googleSettings?.clientSecret || ''}
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono text-sm"
-                placeholder="GOCSPX-your_client_secret_here"
-                required
-              >
-              <div class="flex items-center mt-1">
-                <input type="checkbox" id="showSecret" class="mr-2">
-                <label for="showSecret" class="text-xs text-gray-500 cursor-pointer">Show secret</label>
+            <div class="form-group">
+              <label class="form-label">Google Client Secret *</label>
+              <input type="password" id="clientSecret" name="clientSecret" value={googleSettings?.clientSecret || ''} class="form-input" style="font-family:monospace;font-size:12px" placeholder="GOCSPX-your_client_secret_here" required />
+              <div style="display:flex;align-items:center;gap:6px;margin-top:4px">
+                <input type="checkbox" id="showSecret" style="width:14px;height:14px;accent-color:var(--primary)" />
+                <label for="showSecret" class="form-hint" style="cursor:pointer;margin:0">Show secret</label>
               </div>
             </div>
-            
-            <div>
-              <label for="redirectUri" class="block text-sm font-semibold text-gray-700 mb-2">
-                Redirect URI *
-              </label>
-              <input 
-                type="text" 
-                id="redirectUri" 
-                name="redirectUri" 
-                value={googleSettings?.redirectUri || defaultRedirectUri}
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono text-sm"
-                placeholder="http://localhost:4321/api/google/callback"
-                required
-              >
-              <p class="text-xs text-gray-500 mt-1">
-                Must match with authorized redirect URI in Google Cloud Console
-              </p>
+            <div class="form-group">
+              <label class="form-label">Redirect URI *</label>
+              <input type="text" id="redirectUri" name="redirectUri" value={googleSettings?.redirectUri || defaultRedirectUri} class="form-input" style="font-family:monospace;font-size:12px" required />
+              <div class="form-hint">Must match authorized redirect URI in Google Cloud Console</div>
             </div>
-
             <div id="settingsMessage" class="hidden"></div>
-            
-            <div class="flex gap-3">
-              <button 
-                type="submit" 
-                class="flex-1 px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg font-semibold hover:shadow-lg transform hover:-translate-y-0.5 transition duration-200"
-              >
-                Save Settings
-              </button>
-              <button 
-                type="button"
-                id="testBtn"
-                class="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg font-semibold hover:bg-gray-300 transition"
-              >
-                Test Connection
-              </button>
+            <div style="display:flex;gap:8px">
+              <button type="submit" class="btn btn-primary" style="flex:1">Save Settings</button>
+              <button type="button" id="testBtn" class="btn btn-outline">Test Connection</button>
             </div>
           </form>
         </div>
       </div>
 
-      <!-- Help Card -->
-      <div class="bg-gray-50 border border-gray-200 rounded-xl p-6 mt-6">
-        <h3 class="font-bold text-gray-900 mb-3">Need Help?</h3>
-        <ul class="space-y-2 text-sm text-gray-700">
-          <li>• Pastikan Google People API sudah enabled</li>
-          <li>• Redirect URI harus exact match (termasuk port)</li>
-          <li>• Untuk production, gunakan HTTPS</li>
-          <li>• Test users harus ditambahkan untuk OAuth consent screen (External)</li>
-          <li>• Setelah save, coba connect di halaman Contacts</li>
+      <div class="alert alert-info" style="margin-top:16px">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <ul style="margin:0;padding-left:16px;font-size:12px">
+          <li>Pastikan Google People API sudah enabled</li>
+          <li>Redirect URI harus exact match (termasuk port)</li>
+          <li>Untuk production, gunakan HTTPS</li>
+          <li>Test users harus ditambahkan untuk OAuth consent screen (External)</li>
         </ul>
       </div>
-    </div>
-  </div>
-  
+
   <script>
-    // Show/Hide Secret
     document.getElementById('showSecret')?.addEventListener('change', (e) => {
       const input = document.getElementById('clientSecret') as HTMLInputElement;
       input.type = (e.target as HTMLInputElement).checked ? 'text' : 'password';
     });
 
-    // Settings Form Handler
     const settingsForm = document.getElementById('settingsForm') as HTMLFormElement;
     const settingsMessage = document.getElementById('settingsMessage') as HTMLDivElement;
     
     settingsForm?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      
       const submitBtn = settingsForm.querySelector('button[type="submit"]') as HTMLButtonElement;
       const originalText = submitBtn.textContent;
       submitBtn.disabled = true;
       submitBtn.textContent = 'Saving...';
-      
       const formData = new FormData(settingsForm);
       const data = Object.fromEntries(formData.entries());
-      
       try {
-        const response = await fetch('/api/google/settings', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
-        });
-        
+        const response = await fetch('/api/google/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
         const result = await response.json();
-        
         if (response.ok) {
-          settingsMessage.className = 'p-4 bg-green-50 border border-green-200 text-green-800 rounded-lg';
+          settingsMessage.className = 'alert alert-success';
           settingsMessage.textContent = result.message || 'Settings saved successfully!';
           settingsMessage.classList.remove('hidden');
-          
-          setTimeout(() => {
-            location.reload();
-          }, 1500);
-        } else {
-          throw new Error(result.error || 'Failed to save settings');
-        }
+          setTimeout(() => location.reload(), 1500);
+        } else { throw new Error(result.error || 'Failed to save settings'); }
       } catch (error) {
-        settingsMessage.className = 'p-4 bg-red-50 border border-red-200 text-red-800 rounded-lg';
+        settingsMessage.className = 'alert alert-error';
         settingsMessage.textContent = error instanceof Error ? error.message : 'An error occurred';
         settingsMessage.classList.remove('hidden');
       } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = originalText;
-        
-        setTimeout(() => {
-          settingsMessage.classList.add('hidden');
-        }, 5000);
+        setTimeout(() => settingsMessage.classList.add('hidden'), 5000);
       }
     });
 
-    // Test Button Handler
     document.getElementById('testBtn')?.addEventListener('click', async () => {
       const clientId = (document.getElementById('clientId') as HTMLInputElement).value;
       const clientSecret = (document.getElementById('clientSecret') as HTMLInputElement).value;
       const redirectUri = (document.getElementById('redirectUri') as HTMLInputElement).value;
-
-      if (!clientId || !clientSecret || !redirectUri) {
-        alert('Please fill all fields first');
-        return;
-      }
-
+      if (!clientId || !clientSecret || !redirectUri) { alert('Please fill all fields first'); return; }
       const testBtn = document.getElementById('testBtn') as HTMLButtonElement;
       const originalText = testBtn.textContent;
-      testBtn.disabled = true;
-      testBtn.textContent = 'Testing...';
-
+      testBtn.disabled = true; testBtn.textContent = 'Testing...';
       try {
-        // Test by trying to generate auth URL
-        const response = await fetch('/api/google/test', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ clientId, clientSecret, redirectUri })
-        });
-
+        const response = await fetch('/api/google/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clientId, clientSecret, redirectUri }) });
         const result = await response.json();
-
-        if (response.ok) {
-          alert('✅ Connection test successful!\n\nCredentials are valid and Google OAuth is configured correctly.');
-        } else {
-          throw new Error(result.error || 'Test failed');
-        }
+        if (response.ok) { alert('✅ Connection test successful!'); }
+        else { throw new Error(result.error || 'Test failed'); }
       } catch (error) {
         alert('❌ Connection test failed!\n\n' + (error instanceof Error ? error.message : 'Please check your credentials.'));
-      } finally {
-        testBtn.disabled = false;
-        testBtn.textContent = originalText;
-      }
-    });
-    
-    // Logout Handler
-    document.getElementById('logoutBtn')?.addEventListener('click', async () => {
-      await fetch('/api/auth/logout', { method: 'POST' });
-      window.location.href = '/admin/login';
+      } finally { testBtn.disabled = false; testBtn.textContent = originalText; }
     });
   </script>
 </AdminLayout>

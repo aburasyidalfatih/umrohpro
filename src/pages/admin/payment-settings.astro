@@ -1,0 +1,148 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { requireAuth } from '@/lib/auth';
+import { prisma } from '@/lib/db';
+
+try { requireAuth(Astro.cookies); } catch { return Astro.redirect('/admin/login'); }
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = form.get('_action') as string;
+
+  if (action === 'create') {
+    await prisma.paymentSettings.create({
+      data: {
+        bankName: form.get('bankName') as string,
+        accountNumber: form.get('accountNumber') as string,
+        accountName: form.get('accountName') as string,
+        sortOrder: Number(form.get('sortOrder') || 0),
+      },
+    });
+  } else if (action === 'update') {
+    await prisma.paymentSettings.update({
+      where: { id: Number(form.get('id')) },
+      data: {
+        bankName: form.get('bankName') as string,
+        accountNumber: form.get('accountNumber') as string,
+        accountName: form.get('accountName') as string,
+        sortOrder: Number(form.get('sortOrder') || 0),
+        isActive: form.get('isActive') === 'on',
+      },
+    });
+  } else if (action === 'delete') {
+    await prisma.paymentSettings.delete({ where: { id: Number(form.get('id')) } });
+  }
+  return Astro.redirect('/admin/payment-settings');
+}
+
+const editId = Astro.url.searchParams.get('edit');
+const editItem = editId ? await prisma.paymentSettings.findUnique({ where: { id: Number(editId) } }) : null;
+const accounts = await prisma.paymentSettings.findMany({ orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] });
+---
+
+<AdminLayout title="Pengaturan Pembayaran" activePage="payment-settings">
+  <div style="display:grid;grid-template-columns:340px 1fr;gap:20px;align-items:start">
+
+    <!-- Form -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{editItem ? 'Edit Rekening' : 'Tambah Rekening'}</span>
+        {editItem && <a href="/admin/payment-settings" class="btn btn-outline btn-xs">Batal</a>}
+      </div>
+      <div class="card-body">
+        <form method="POST">
+          {editItem && <input type="hidden" name="id" value={editItem.id} />}
+          <input type="hidden" name="_action" value={editItem ? 'update' : 'create'} />
+
+          <div class="form-group">
+            <label class="form-label">Nama Bank *</label>
+            <input type="text" name="bankName" required class="form-input"
+              value={editItem?.bankName || ''} placeholder="contoh: BCA, BRI, Mandiri, BSI" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nomor Rekening *</label>
+            <input type="text" name="accountNumber" required class="form-input"
+              value={editItem?.accountNumber || ''} placeholder="contoh: 1234567890" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Atas Nama *</label>
+            <input type="text" name="accountName" required class="form-input"
+              value={editItem?.accountName || ''} placeholder="contoh: PT UmrohPro Indonesia" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Urutan Tampil</label>
+            <input type="number" name="sortOrder" class="form-input" value={editItem?.sortOrder ?? 0} />
+          </div>
+          {editItem && (
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+              <input type="checkbox" name="isActive" id="isActive"
+                checked={editItem.isActive} style="width:16px;height:16px;accent-color:var(--primary)" />
+              <label for="isActive" style="font-size:13px;font-weight:500;cursor:pointer">Aktif (tampil ke member)</label>
+            </div>
+          )}
+          <button type="submit" class="btn btn-primary" style="width:100%">
+            {editItem ? 'Simpan Perubahan' : 'Tambah Rekening'}
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- List -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Rekening Pembayaran ({accounts.length})</span>
+      </div>
+      {accounts.length === 0 ? (
+        <div class="empty-state">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+          </svg>
+          <h3>Belum ada rekening</h3>
+          <p>Tambahkan rekening bank untuk menerima pembayaran</p>
+        </div>
+      ) : (
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Bank</th><th>No. Rekening</th><th>Atas Nama</th><th>Urutan</th><th>Status</th><th>Aksi</th></tr>
+            </thead>
+            <tbody>
+              {accounts.map(a => (
+                <tr>
+                  <td style="font-weight:700">{a.bankName}</td>
+                  <td class="td-mono">{a.accountNumber}</td>
+                  <td>{a.accountName}</td>
+                  <td class="td-muted">{a.sortOrder}</td>
+                  <td>
+                    <span class={`badge ${a.isActive ? 'badge-green' : 'badge-gray'}`}>
+                      {a.isActive ? 'Aktif' : 'Nonaktif'}
+                    </span>
+                  </td>
+                  <td>
+                    <div style="display:flex;gap:6px">
+                      <a href={`/admin/payment-settings?edit=${a.id}`} class="btn btn-outline btn-xs">Edit</a>
+                      <form method="POST" style="display:inline" onsubmit="return confirm('Hapus rekening ini?')">
+                        <input type="hidden" name="_action" value="delete" />
+                        <input type="hidden" name="id" value={a.id} />
+                        <button type="submit" class="btn btn-danger btn-xs">Hapus</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+
+  </div>
+
+  <div class="alert alert-info" style="margin-top:20px">
+    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    <div style="font-size:13px">
+      Rekening yang <strong>Aktif</strong> akan ditampilkan ke member saat mereka melakukan pembayaran order.
+      Rekening <strong>Nonaktif</strong> tidak akan muncul.
+    </div>
+  </div>
+</AdminLayout>
